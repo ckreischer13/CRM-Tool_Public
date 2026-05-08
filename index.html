@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C. Kreischer – CRM</title>
+<!-- Supabase JS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Tabler Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* ── RESET & BASE ── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#ffffff;--bg-secondary:#f8f7f4;--bg-tertiary:#f1efe8;
+  --text-primary:#1a1a18;--text-secondary:#6b6b67;--text-tertiary:#9b9b97;
+  --border-light:rgba(0,0,0,0.1);--border-mid:rgba(0,0,0,0.18);
+  --blue:#185FA5;--blue-dark:#0C447C;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+  --green-bg:#EAF3DE;--green-text:#27500A;
+  --amber-bg:#FAEEDA;--amber-text:#633806;
+  --red:#A32D2D;--red-bg:#FCEBEB;--red-text:#791F1F;
+  --gray-bg:#F1EFE8;--gray-text:#444441;
+  --teal-bg:#E1F5EE;--teal-text:#085041;
+  --purple-bg:#EEEDFE;--purple-text:#3C3489;
+  --coral-bg:#FAECE7;--coral-text:#712B13;
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg-primary:#1c1c1a;--bg-secondary:#252523;--bg-tertiary:#2e2e2b;
+    --text-primary:#f0ede6;--text-secondary:#a0a09a;--text-tertiary:#6b6b67;
+    --border-light:rgba(255,255,255,0.1);--border-mid:rgba(255,255,255,0.18);
+    --blue:#378ADD;--blue-dark:#85B7EB;--blue-bg:#042C53;--blue-text:#85B7EB;
+    --green-bg:#173404;--green-text:#C0DD97;
+    --amber-bg:#412402;--amber-text:#FAC775;
+    --red-bg:#501313;--red-text:#F7C1C1;
+    --gray-bg:#2C2C2A;--gray-text:#D3D1C7;
+    --teal-bg:#04342C;--teal-text:#9FE1CB;
+    --purple-bg:#26215C;--purple-text:#CECBF6;
+    --coral-bg:#4A1B0C;--coral-text:#F5C4B3;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:var(--text-primary);background:var(--bg-tertiary);min-height:100vh}
+.app{display:flex;height:100vh}
+/* Sidebar */
+.sidebar{width:220px;flex-shrink:0;border-right:0.5px solid var(--border-light);display:flex;flex-direction:column;background:var(--bg-secondary)}
+.sidebar-logo{padding:12px 16px;border-bottom:0.5px solid var(--border-light);display:flex;align-items:center;gap:10px;min-height:58px}
+.sidebar-logo img{height:32px;max-width:100px;object-fit:contain;border-radius:4px}
+.logo-script{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;color:var(--text-primary)}
+.logo-powered{font-size:9px;color:var(--text-tertiary);letter-spacing:0.04em;margin-top:1px}
+.sidebar-nav{flex:1;padding:8px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:background .1s;position:relative}
+.nav-item:hover{background:var(--bg-primary);color:var(--text-primary)}
+.nav-item.active{background:var(--bg-primary);color:var(--blue);font-weight:500;border-right:2px solid var(--blue)}
+.nav-item i{font-size:16px}
+.nav-badge{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:var(--red);color:#fff;font-size:10px;font-weight:500;padding:2px 6px;border-radius:99px;min-width:18px;text-align:center}
+.nav-section{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--text-tertiary);padding:12px 16px 4px}
+.sidebar-user{padding:12px 16px;border-top:0.5px solid var(--border-light);display:flex;align-items:center;gap:10px}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:12px 20px;border-bottom:0.5px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;background:var(--bg-primary)}
+.topbar h1{font-size:16px;font-weight:500}
+.content{flex:1;overflow-y:auto;padding:20px;background:var(--bg-tertiary)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:0.5px solid var(--border-mid);border-radius:var(--radius);background:transparent;color:var(--text-primary);cursor:pointer;font-size:13px;font-family:inherit;transition:background .1s}
+.btn:hover{background:var(--bg-secondary)}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-primary:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
+.btn-success{background:#3B6D11;color:#fff;border-color:#3B6D11}
+.btn-success:hover{background:#27500A}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-danger{color:var(--red);border-color:transparent}
+.btn-danger:hover{background:var(--red-bg)}
+/* Cards */
+.card{background:var(--bg-primary);border:0.5px solid var(--border-light);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+/* Grid */
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+/* Forms */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;padding:7px 10px;border:0.5px solid var(--border-mid);border-radius:var(--radius);background:var(--bg-primary);color:var(--text-primary);font-size:13px;font-family:inherit}
+.field input[type=date]{color-scheme:light dark}
+.field textarea{resize:vertical;min-height:50px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(24,95,165,.15)}
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;padding:8px 10px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary);border-bottom:0.5px solid var(--border-light)}
+.tbl td{padding:9px 10px;border-bottom:0.5px solid var(--border-light);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr.cl:hover td{background:var(--bg-secondary);cursor:pointer}
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:500;white-space:nowrap}
+.bb{background:var(--blue-bg);color:var(--blue-text)}.bg{background:var(--green-bg);color:var(--green-text)}
+.ba{background:var(--amber-bg);color:var(--amber-text)}.br{background:var(--red-bg);color:var(--red-text)}
+.bgr{background:var(--gray-bg);color:var(--gray-text)}.bt{background:var(--teal-bg);color:var(--teal-text)}
+.bp{background:var(--purple-bg);color:var(--purple-text)}.bc{background:var(--coral-bg);color:var(--coral-text)}
+/* Stat card */
+.sc{background:var(--bg-secondary);border-radius:var(--radius);padding:14px 16px}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding-top:40px;overflow-y:auto}
+.modal{background:var(--bg-primary);border-radius:var(--radius-lg);border:0.5px solid var(--border-light);width:760px;max-width:96vw;margin-bottom:40px;padding:24px}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.mh h2{font-size:16px;font-weight:500}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:0.5px solid var(--border-light)}
+/* Tags */
+.tag{display:inline-flex;align-items:center;padding:4px 10px;border:0.5px solid var(--border-mid);border-radius:99px;font-size:12px;cursor:pointer;transition:all .1s;color:var(--text-secondary)}
+.tag.sel{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-text)}
+.tag:hover:not(.sel){background:var(--bg-secondary)}
+/* Misc */
+.sub-sec{margin-top:8px;padding:10px 12px;background:var(--bg-secondary);border-radius:var(--radius);font-size:12px}
+.pb{height:4px;background:var(--bg-secondary);border-radius:2px;margin-top:3px}
+.pf{height:4px;border-radius:2px;background:var(--blue)}
+.st{font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:8px;margin-top:16px;padding-bottom:6px;border-bottom:0.5px solid var(--border-light)}
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;padding:4px 0;margin-bottom:16px}
+.back-btn:hover{color:var(--text-primary)}
+.empty{text-align:center;padding:40px 20px;color:var(--text-secondary)}
+.empty i{font-size:32px;display:block;margin-bottom:8px}
+.divider{height:0.5px;background:var(--border-light);margin:16px 0}
+.av{border-radius:50%;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-weight:500;color:var(--blue-text);flex-shrink:0}
+.dc{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:99px;border:0.5px solid var(--border-mid);color:var(--text-secondary)}
+.dc.ov{background:var(--red-bg);color:var(--red-text);border-color:#F09595}
+.dc.sn{background:var(--amber-bg);color:var(--amber-text);border-color:#FAC775}
+/* Login */
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg-tertiary)}
+.login-card{background:var(--bg-primary);border:0.5px solid var(--border-light);border-radius:var(--radius-lg);padding:36px 40px;width:400px;max-width:95vw}
+/* Inbox */
+.inbox-item{padding:14px 16px;border-bottom:0.5px solid var(--border-light);cursor:pointer;transition:background .1s}
+.inbox-item:hover{background:var(--bg-secondary)}
+.inbox-item.unread{border-left:3px solid var(--blue)}
+/* Activity feed */
+.afeed-item{display:flex;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border-light)}
+.afeed-item:last-child{border-bottom:none}
+/* Attachments */
+.att-box{border:0.5px dashed var(--border-mid);border-radius:var(--radius);padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;background:var(--bg-secondary)}
+/* Rules */
+.rule-row{display:grid;grid-template-columns:100px 120px 120px minmax(0,1fr) 36px;gap:8px;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--border-light)}
+.rule-hdr{display:grid;grid-template-columns:100px 120px 120px minmax(0,1fr) 36px;gap:8px;font-size:11px;font-weight:500;text-transform:uppercase;color:var(--text-secondary);padding:4px 0 8px;border-bottom:0.5px solid var(--border-mid)}
+/* Rank */
+.rank-row{display:grid;grid-template-columns:180px 80px 80px 80px 80px 36px;gap:6px;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--border-light)}
+.rank-hdr{display:grid;grid-template-columns:180px 80px 80px 80px 80px 36px;gap:6px;font-size:11px;font-weight:500;text-transform:uppercase;color:var(--text-secondary);padding:4px 0 6px;border-bottom:0.5px solid var(--border-mid)}
+/* Leistungen */
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 80px minmax(0,1.4fr) 32px;gap:8px;align-items:start;padding:6px 0;border-bottom:0.5px solid var(--border-light)}
+.lhdr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 80px minmax(0,1.4fr) 32px;gap:8px;font-size:11px;font-weight:500;text-transform:uppercase;color:var(--text-secondary);padding:4px 0 6px;border-bottom:0.5px solid var(--border-mid)}
+/* Admin */
+.adm-row{display:grid;grid-template-columns:1fr 1fr 36px;gap:8px;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--border-light)}
+/* Customer picker */
+.cust-dd{position:absolute;top:100%;left:0;right:0;background:var(--bg-primary);border:0.5px solid var(--border-mid);border-radius:var(--radius);z-index:200;max-height:200px;overflow-y:auto;margin-top:2px}
+.cust-opt{padding:8px 12px;font-size:13px;cursor:pointer;border-bottom:0.5px solid var(--border-light)}
+.cust-opt:last-child{border-bottom:none}
+.cust-opt:hover,.cust-opt.selected{background:var(--blue-bg);color:var(--blue-text)}
+.cust-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--blue-bg);color:var(--blue-text);border-radius:var(--radius);font-size:13px;border:0.5px solid var(--blue)}
+.new-cust-box{background:var(--bg-secondary);border:0.5px solid var(--border-mid);border-radius:var(--radius);padding:14px 16px;margin-top:8px}
+/* Logo upload */
+.logo-zone{border:1.5px dashed var(--border-mid);border-radius:var(--radius-lg);padding:28px 20px;text-align:center;cursor:pointer;transition:border-color .15s}
+.logo-zone:hover{border-color:var(--blue);background:var(--bg-secondary)}
+/* Alerts */
+.alert-err{background:var(--red-bg);color:var(--red-text);border:0.5px solid #F09595;border-radius:var(--radius);padding:10px 14px;font-size:13px;margin-bottom:16px}
+.alert-ok{background:var(--green-bg);color:var(--green-text);border:0.5px solid #C0DD97;border-radius:var(--radius);padding:10px 14px;font-size:13px;margin-bottom:16px}
+/* Loading */
+.loading-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px;background:var(--bg-tertiary)}
+.spinner{width:32px;height:32px;border:2px solid var(--border-light);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reset-step{animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div id="root">
+  <div class="loading-screen">
+    <div class="spinner"></div>
+    <div style="font-size:13px;color:var(--text-secondary)">Verbinde mit Datenbank…</div>
+  </div>
+</div>
+<div id="modal-container"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  KONFIGURATION – hier deine Supabase-Zugangsdaten eintragen
+// ════════════════════════════════════════════════════════════
+const SUPABASE_URL  = 'https://xbvhpuigysgaszvfyxxa.supabase.co/rest/v1/';   // z.B. https://xbvhpuigysgaszvfyxxa.supabase.co/rest/v1/
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhidmhwdWlneXNnYXN6dmZ5eHhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyNTc3NTMsImV4cCI6MjA5MzgzMzc1M30.d6yvqiFaAl2oYpzHS9xjEyYHi9snQpfVVoJJb156Ttg'; // langer JWT-String
+
+const SECURITY_QUESTION = 'Wer ist der Tollste?';
+const SECURITY_ANSWER   = 'christoph';
+
+// ════════════════════════════════════════════════════════════
+//  SUPABASE CLIENT
+// ════════════════════════════════════════════════════════════
+const supa = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ════════════════════════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════════════════════════
+const SAP_CATS = {
+  'SAP HCM':['Personaladministration','Organisationsmanagement','Zeitwirtschaft','Payroll','Reisemanagement','ESS/MSS','Recruiting (PA)','Personalentwicklung'],
+  'SAP SuccessFactors':['Employee Central','Recruiting','Onboarding','Performance & Goals','Learning','Compensation','Succession & Development','Workforce Analytics','Time & Attendance'],
+  'SAP ILM':['Datenarchivierung','Retention Management','Löschprogramme','Auditierung','ILM-Store','GDPR Compliance'],
+  'HR Transformation':['HR-Strategie','Operating Model','Change Management','Prozessdesign','Governance','HR-Analytics','Vendor Evaluation']
+};
+const PROJ_TYPES    = ['Implementierung','Beratung','Support','Schulung','Analyse'];
+const CONTACT_ROLES = ['Vertragsunterschrift','Einkauf','Entscheider','Operativer Kontakt'];
+const ROLE_BADGE    = {Vertragsunterschrift:'bb',Einkauf:'ba',Entscheider:'bp','Operativer Kontakt':'bt'};
+const PROJ_STATUSES = ['Anfrage eingegangen','Teilnahme bestätigt','Erstgespräch vereinbart','Scoping-FB versendet','Angebotserstellung','Angebot versendet','Angebotspräsentation vereinbart','Kontakt Follow Up','Success','On Hold','Loss'];
+const STATUS_BADGE  = {'Anfrage eingegangen':'bgr','Teilnahme bestätigt':'bb','Erstgespräch vereinbart':'bb','Scoping-FB versendet':'bp','Angebotserstellung':'ba','Angebot versendet':'ba','Angebotspräsentation vereinbart':'ba','Kontakt Follow Up':'bc','Success':'bg','On Hold':'bgr','Loss':'br'};
+const LOCALES       = [{v:'de-DE',l:'Deutsch'},{v:'en-US',l:'English (US)'},{v:'fr-FR',l:'Français'},{v:'nl-NL',l:'Nederlands'}];
+const RANKS         = ['Offshore Consultant','Offshore Senior Consultant','Offshore Manager','Offshore Senior Manager','Nearshore Consultant','Nearshore Senior Consultant','Nearshore Manager','Nearshore Senior Manager','Junior Consultant','Consultant','Senior Consultant','Manager','Senior Manager'];
+const DEFAULT_LABELS = {company:'Unternehmen',website:'Website',street:'Straße',zip:'PLZ',city:'Ort',country:'Land',hourlyRate:'Stundensatz (€/h)',travelTimeRate:'Reisezeit (€/h)',travelCostFlat:'Reisekostenpauschale (€)',travelCostModel:'Reisekostenmodell',priceNotes:'Notizen Preise',projName:'Projektname',projAmount:'Projektvolumen (€)',projProbability:'Gewinnwahrscheinlichkeit',projContractType:'Vertragsart',projProjectType:'Projekttyp',projDescription:'Beschreibung',leistung_component:'Leistungsbestandteil',leistung_desc:'Leistungsbeschreibung',leistung_effort:'Aufwand (h)',leistung_price:'Preistabelle (Rank)',custom01:'Custom 01',custom02:'Custom 02',custom03:'Custom 03',custom04:'Custom 04',custom05:'Custom 05'};
+
+// ════════════════════════════════════════════════════════════
+//  APP STATE
+// ════════════════════════════════════════════════════════════
+let AS  = {view:'dashboard',customerId:null,projectId:null,userId:null};
+let CU  = null; // current user
+let DB  = {customers:[],projects:[],users:[],inbox:[],labels:{},approvalRules:[],logoDataUrl:null};
+let aCF = new Set();
+let mSC = null, mSS = null, pickedCid = null, showNCF = false;
+
+// ════════════════════════════════════════════════════════════
+//  SUPABASE DATA LAYER
+// ════════════════════════════════════════════════════════════
+async function loadAll() {
+  const [usersR, customersR, projectsR, inboxR, settingsR] = await Promise.all([
+    supa.from('crm_users').select('*'),
+    supa.from('crm_customers').select('*').order('created_at'),
+    supa.from('crm_projects').select('*').order('created_at'),
+    supa.from('crm_inbox').select('*').order('created_at',{ascending:false}),
+    supa.from('crm_settings').select('*')
+  ]);
+
+  DB.users     = (usersR.data||[]).map(mapUser);
+  DB.customers = (customersR.data||[]).map(mapCustomer);
+  DB.projects  = (projectsR.data||[]).map(mapProject);
+  DB.inbox     = (inboxR.data||[]).map(mapInbox);
+
+  const settings = {};
+  (settingsR.data||[]).forEach(r => { settings[r.key] = r.value; });
+  try { DB.labels = JSON.parse(settings.labels||'{}'); } catch(e){ DB.labels={}; }
+  try { DB.approvalRules = JSON.parse(settings.approvalRules||'[]'); } catch(e){ DB.approvalRules=[]; }
+  DB.logoDataUrl = settings.logoDataUrl||null;
+}
+
+// Mappers: DB row → app object
+function mapUser(r){ return {userId:r.user_id,username:r.username,passwordHash:r.password_hash,firstName:r.first_name||'',lastName:r.last_name||'',email:r.email||'',jobCode:r.job_code||'',jobTitle:r.job_title||'',legalEntity:r.legal_entity||'',division:r.division||'',department:r.department||'',location:r.location||'',defaultLocale:r.default_locale||'de-DE',managerId:r.manager_id||'',firstApproverId:r.first_approver_id||'',secondApproverId:r.second_approver_id||'',thirdApproverId:r.third_approver_id||'',approvalAmount:r.approval_amount||'',custom01:r.custom01||'',custom02:r.custom02||'',custom03:r.custom03||'',custom04:r.custom04||'',custom05:r.custom05||'',createdAt:r.created_at};}
+function mapCustomer(r){ return {id:r.id,company:r.company,website:r.website||'',street:r.street||'',zip:r.zip||'',city:r.city||'',country:r.country||'',hourlyRate:r.hourly_rate||'',travelTimeRate:r.travel_time_rate||'',travelCostFlat:r.travel_cost_flat||'',travelCostModel:r.travel_cost_model||'',priceNotes:r.price_notes||'',rankPrices:r.rank_prices||[],contacts:r.contacts||[],createdAt:r.created_at};}
+function mapProject(r){ return {id:r.id,name:r.name,customerId:r.customer_id,createdBy:r.created_by,status:r.status||'',dueDate:r.due_date||'',contractType:r.contract_type||'',projectType:r.project_type||'',amount:r.amount||'',probability:r.probability||'50',description:r.description||'',sapCategories:r.sap_categories||[],sapSubmodules:r.sap_submodules||{},leistungen:r.leistungen||[],attachments:r.attachments||{presentation:[],offer:[],rfp:[]},activities:r.activities||[],approvalStatus:r.approval_status||'',approvalStage:r.approval_stage||0,approvalChain:r.approval_chain||[],createdAt:r.created_at};}
+function mapInbox(r){ return {id:r.id,toUserId:r.to_user_id,fromUserId:r.from_user_id,subject:r.subject||'',body:r.body||'',projectId:r.project_id,status:r.status||'pending',read:r.read||false,createdAt:r.created_at};}
+
+// Save helpers
+async function saveUser(u){
+  await supa.from('crm_users').upsert({user_id:u.userId,username:u.username,password_hash:u.passwordHash,first_name:u.firstName,last_name:u.lastName,email:u.email,job_code:u.jobCode,job_title:u.jobTitle,legal_entity:u.legalEntity,division:u.division,department:u.department,location:u.location,default_locale:u.defaultLocale,manager_id:u.managerId||null,first_approver_id:u.firstApproverId||null,second_approver_id:u.secondApproverId||null,third_approver_id:u.thirdApproverId||null,approval_amount:u.approvalAmount,custom01:u.custom01,custom02:u.custom02,custom03:u.custom03,custom04:u.custom04,custom05:u.custom05,created_at:u.createdAt},{onConflict:'user_id'});
+}
+async function saveCustomer(c){
+  await supa.from('crm_customers').upsert({id:c.id,company:c.company,website:c.website,street:c.street,zip:c.zip,city:c.city,country:c.country,hourly_rate:c.hourlyRate,travel_time_rate:c.travelTimeRate,travel_cost_flat:c.travelCostFlat,travel_cost_model:c.travelCostModel,price_notes:c.priceNotes,rank_prices:c.rankPrices,contacts:c.contacts,created_at:c.createdAt},{onConflict:'id'});
+}
+async function saveProject(p){
+  await supa.from('crm_projects').upsert({id:p.id,name:p.name,customer_id:p.customerId,created_by:p.createdBy,status:p.status,due_date:p.dueDate||null,contract_type:p.contractType,project_type:p.projectType,amount:p.amount,probability:p.probability,description:p.description,sap_categories:p.sapCategories,sap_submodules:p.sapSubmodules,leistungen:p.leistungen,attachments:p.attachments,activities:p.activities,approval_status:p.approvalStatus||null,approval_stage:p.approvalStage||0,approval_chain:p.approvalChain||[],created_at:p.createdAt},{onConflict:'id'});
+}
+async function saveInboxItem(item){
+  await supa.from('crm_inbox').upsert({id:item.id,to_user_id:item.toUserId,from_user_id:item.fromUserId,subject:item.subject,body:item.body,project_id:item.projectId,status:item.status,read:item.read,created_at:item.createdAt},{onConflict:'id'});
+}
+async function saveSetting(key,value){
+  await supa.from('crm_settings').upsert({key,value},{onConflict:'key'});
+}
+async function saveLabelsAndRules(){
+  await Promise.all([saveSetting('labels',JSON.stringify(DB.labels)),saveSetting('approvalRules',JSON.stringify(DB.approvalRules))]);
+}
+
+// ════════════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════════════
+function gId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function hPw(pw){ let h=5381; for(let i=0;i<pw.length;i++) h=((h<<5)+h)+pw.charCodeAt(i); return h.toString(16); }
+function lbl(k){ return DB.labels[k]||DEFAULT_LABELS[k]||k; }
+function ini(n){ return (n||'').slice(0,2).toUpperCase()||'?'; }
+function uName(uid){ const u=DB.users.find(x=>x.userId===uid); return u?u.firstName+' '+u.lastName:uid||'-'; }
+function iCount(uid){ return DB.inbox.filter(x=>x.toUserId===uid&&!x.read).length; }
+function fmtDate(ts){ return new Date(ts).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+function fmtDT(ts){ return new Date(ts).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function sBadge(s){ return `<span class="badge ${STATUS_BADGE[s]||'bgr'}">${s||'–'}</span>`; }
+function dChip(d){
+  if(!d) return '';
+  const today=new Date(); today.setHours(0,0,0,0);
+  const dt=new Date(d),diff=Math.round((dt-today)/86400000);
+  const f=dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+  if(diff<0) return `<span class="dc ov"><i class="ti ti-alert-circle" style="font-size:11px"></i> ${f}</span>`;
+  if(diff<=7) return `<span class="dc sn"><i class="ti ti-clock" style="font-size:11px"></i> ${f}</span>`;
+  return `<span class="dc"><i class="ti ti-calendar" style="font-size:11px"></i> ${f}</span>`;
+}
+function calcAvgRate(cid,rankName){ const c=DB.customers.find(x=>x.id===cid); if(!c||!c.rankPrices) return null; return c.rankPrices.find(r=>r.rank===rankName)||null; }
+function calcProjAvg(p){ if(!p.leistungen||!p.leistungen.length) return null; let tw=0,ts=0; p.leistungen.forEach(l=>{ const rp=calcAvgRate(p.customerId,l.rankName); if(!rp||!l.share) return; const sh=parseFloat(l.share)||0; tw+=((parseFloat(rp.onsite)||0)+(parseFloat(rp.remote)||0))/2*sh; ts+=sh; }); return ts?Math.round(tw/ts):null; }
+function getRequiredApprovers(project){ const rules=DB.approvalRules||[],amount=parseFloat(project.amount)||0,ptype=project.projectType||''; let max=0; for(const r of rules){ const minA=parseFloat(r.minAmount)||0,maxA=parseFloat(r.maxAmount)||Infinity,tm=!r.projectType||r.projectType===ptype||r.projectType==='Alle'; if(amount>=minA&&amount<=maxA&&tm) max=Math.max(max,parseInt(r.approvers)||0); } return max; }
+function formatBytes(b){ if(b<1024) return b+'B'; if(b<1048576) return Math.round(b/1024)+'KB'; return(b/1048576).toFixed(1)+'MB'; }
+
+// ════════════════════════════════════════════════════════════
+//  LOGO SIDEBAR
+// ════════════════════════════════════════════════════════════
+function renderSidebarLogo(){
+  return `<div class="sidebar-logo">
+    ${DB.logoDataUrl?`<img src="${DB.logoDataUrl}" alt="Logo">`:''}
+    <div style="display:flex;flex-direction:column;line-height:1.2">
+      <span class="logo-script">C. Kreischer</span>
+      <span class="logo-powered">powered by C. Kreischer</span>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  AUTH / LOGIN
+// ════════════════════════════════════════════════════════════
+function renderLogin(){
+  document.getElementById('root').innerHTML=`
+  <div class="login-wrap"><div class="login-card">
+    ${DB.logoDataUrl?`<img src="${DB.logoDataUrl}" alt="Logo" style="height:36px;margin-bottom:10px;display:block">`:''}
+    <div style="font-family:Georgia,serif;font-style:italic;font-size:20px;margin-bottom:24px;color:var(--text-primary)">C. Kreischer</div>
+    <div style="font-size:15px;font-weight:500;margin-bottom:4px">Anmelden</div>
+    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:24px">Benutzername und Passwort eingeben</div>
+    <div id="le" style="display:none" class="alert-err">Benutzername oder Passwort falsch.</div>
+    <div class="field"><label>Benutzername</label><input id="lu" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="field"><label>Passwort</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px" onclick="doLogin()">Anmelden</button>
+    <div style="margin-top:14px;text-align:center">
+      <a href="#" onclick="showResetFlow();return false" style="font-size:13px;color:var(--text-secondary)"><i class="ti ti-lock" style="font-size:13px;vertical-align:-1px"></i> Kennwort vergessen?</a>
+    </div>
+    ${DB.users.length===0?`<div style="margin-top:16px;padding:12px;background:var(--bg-secondary);border-radius:var(--radius);font-size:12px;color:var(--text-secondary)"><i class="ti ti-info-circle"></i> Noch kein Benutzer. <a href="#" onclick="createFirstAdmin(event)" style="color:var(--blue)">Ersten Administrator anlegen</a></div>`:''}
+  </div></div>`;
+}
+
+function doLogin(){
+  const u=(document.getElementById('lu').value||'').trim().toLowerCase(),pw=document.getElementById('lp').value||'';
+  const user=DB.users.find(x=>x.username.toLowerCase()===u&&x.passwordHash===hPw(pw));
+  document.getElementById('le').style.display=user?'none':'block';
+  if(user){ CU=user; initRoot(); }
+}
+
+function showResetFlow(){
+  document.getElementById('root').innerHTML=`
+  <div class="login-wrap"><div class="login-card">
+    ${DB.logoDataUrl?`<img src="${DB.logoDataUrl}" alt="Logo" style="height:36px;margin-bottom:10px;display:block">`:''}
+    <div style="font-family:Georgia,serif;font-style:italic;font-size:20px;margin-bottom:24px">C. Kreischer</div>
+    <div id="reset-body">${renderResetStep1()}</div>
+  </div></div>`;
+}
+
+function renderResetStep1(){ return `<div class="reset-step"><div style="font-size:15px;font-weight:500;margin-bottom:4px">Kennwort zurücksetzen</div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:20px">Gib deinen Benutzernamen ein.</div><div id="re1" style="display:none" class="alert-err"></div><div class="field"><label>Benutzername</label><input id="ru" onkeydown="if(event.key==='Enter')rs1()"></div><button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="rs1()">Weiter</button><div style="margin-top:16px;text-align:center"><a href="#" onclick="renderLogin();return false" style="font-size:13px;color:var(--text-secondary)">Zurück zur Anmeldung</a></div></div>`; }
+function rs1(){ const un=(document.getElementById('ru').value||'').trim().toLowerCase(),u=DB.users.find(x=>x.username.toLowerCase()===un),err=document.getElementById('re1'); if(!u){err.style.display='block';err.textContent='Benutzername nicht gefunden.';return;} document.getElementById('reset-body').innerHTML=`<div class="reset-step"><div style="font-size:15px;font-weight:500;margin-bottom:4px">Sicherheitsfrage</div><div style="background:var(--bg-secondary);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;font-size:13px"><i class="ti ti-shield-question" style="color:var(--blue);vertical-align:-2px;margin-right:6px"></i><strong>${SECURITY_QUESTION}</strong></div><div id="re2" style="display:none" class="alert-err"></div><div class="field"><label>Antwort</label><input id="rans" onkeydown="if(event.key==='Enter')rs2('${u.userId}')"></div><button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="rs2('${u.userId}')">Bestätigen</button><div style="margin-top:16px;text-align:center"><a href="#" onclick="showResetFlow();return false" style="font-size:13px;color:var(--text-secondary)">Zurück</a></div></div>`; }
+function rs2(uid){ const ans=(document.getElementById('rans').value||'').trim().toLowerCase(),err=document.getElementById('re2'); if(ans!==SECURITY_ANSWER){err.style.display='block';err.textContent='Falsche Antwort.';return;} document.getElementById('reset-body').innerHTML=`<div class="reset-step"><div style="font-size:15px;font-weight:500;margin-bottom:4px">Neues Kennwort</div><div id="re3" style="display:none" class="alert-err"></div><div class="field"><label>Neues Kennwort *</label><input id="rp1" type="password" onkeydown="if(event.key==='Enter')rs3('${uid}')"></div><div class="field"><label>Wiederholen *</label><input id="rp2" type="password" onkeydown="if(event.key==='Enter')rs3('${uid}')"></div><button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="rs3('${uid}')">Speichern</button></div>`; }
+async function rs3(uid){ const p1=document.getElementById('rp1').value,p2=document.getElementById('rp2').value,err=document.getElementById('re3'); if(!p1||p1.length<4){err.style.display='block';err.textContent='Mindestens 4 Zeichen.';return;} if(p1!==p2){err.style.display='block';err.textContent='Kennwörter stimmen nicht überein.';return;} const u=DB.users.find(x=>x.userId===uid); if(!u)return; u.passwordHash=hPw(p1); await saveUser(u); document.getElementById('reset-body').innerHTML=`<div class="reset-step"><div class="alert-ok"><i class="ti ti-circle-check" style="vertical-align:-2px;margin-right:6px"></i> Kennwort erfolgreich geändert!</div><button class="btn btn-primary" style="width:100%;justify-content:center" onclick="renderLogin()">Zur Anmeldung</button></div>`; }
+
+function createFirstAdmin(e){ e.preventDefault(); document.getElementById('modal-container').innerHTML=`<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" style="width:480px" onclick="event.stopPropagation()"><div class="mh"><h2>Ersten Administrator anlegen</h2><button class="btn btn-sm" onclick="closeModal()"><i class="ti ti-x"></i></button></div><div class="g2"><div class="field"><label>Vorname *</label><input id="fa-fn"></div><div class="field"><label>Nachname *</label><input id="fa-ln"></div><div class="field"><label>Benutzername *</label><input id="fa-un"></div><div class="field"><label>E-Mail</label><input id="fa-em" type="email"></div><div class="field"><label>Passwort *</label><input id="fa-pw" type="password"></div><div class="field"><label>Wiederholen *</label><input id="fa-pw2" type="password"></div></div><div class="mf"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="saveFirstAdmin()">Anlegen & Anmelden</button></div></div></div>`; }
+async function saveFirstAdmin(){ const fn=document.getElementById('fa-fn').value.trim(),ln=document.getElementById('fa-ln').value.trim(),un=document.getElementById('fa-un').value.trim(),pw=document.getElementById('fa-pw').value,pw2=document.getElementById('fa-pw2').value; if(!fn||!ln||!un||!pw){alert('Pflichtfelder ausfüllen');return;} if(pw!==pw2){alert('Passwörter stimmen nicht überein');return;} const u={userId:gId(),username:un,passwordHash:hPw(pw),firstName:fn,lastName:ln,email:document.getElementById('fa-em').value,jobCode:'',jobTitle:'Administrator',legalEntity:'',division:'',department:'',location:'',defaultLocale:'de-DE',managerId:'',firstApproverId:'',secondApproverId:'',thirdApproverId:'',approvalAmount:'',custom01:'',custom02:'',custom03:'',custom04:'',custom05:'',createdAt:Date.now()}; await saveUser(u); DB.users.push(u); closeModal(); CU=u; initRoot(); }
+
+function logout(){ CU=null; renderLogin(); }
+
+// ════════════════════════════════════════════════════════════
+//  INIT / NAV / RENDER
+// ════════════════════════════════════════════════════════════
+function initRoot(){
+  if(!CU){ renderLogin(); return; }
+  const ic=iCount(CU.userId);
+  document.getElementById('root').innerHTML=`
+  <div class="app">
+    <div class="sidebar">
+      ${renderSidebarLogo()}
+      <div class="sidebar-nav">
+        <div class="nav-section">Übersicht</div>
+        <div class="nav-item" data-view="dashboard" onclick="nav('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</div>
+        <div class="nav-item" data-view="inbox" onclick="nav('inbox')"><i class="ti ti-inbox"></i> Inbox ${ic>0?`<span class="nav-badge">${ic}</span>`:''}</div>
+        <div class="nav-section">Stammdaten</div>
+        <div class="nav-item" data-view="customers" onclick="nav('customers')"><i class="ti ti-users"></i> Kunden</div>
+        <div class="nav-section">Projekte</div>
+        <div class="nav-item" data-view="projects" onclick="nav('projects')"><i class="ti ti-folder"></i> Alle Projekte</div>
+        <div class="nav-section">Administration</div>
+        <div class="nav-item" data-view="user-admin" onclick="nav('user-admin')"><i class="ti ti-users-group"></i> Benutzer</div>
+        <div class="nav-item" data-view="approval-admin" onclick="nav('approval-admin')"><i class="ti ti-shield-check"></i> Genehmigungsregeln</div>
+        <div class="nav-item" data-view="field-admin" onclick="nav('field-admin')"><i class="ti ti-tags"></i> Feldbezeichnungen</div>
+        <div class="nav-item" data-view="branding-admin" onclick="nav('branding-admin')"><i class="ti ti-photo"></i> Logo & Branding</div>
+        <div class="nav-item" data-view="my-profile" onclick="nav('my-profile')"><i class="ti ti-user-circle"></i> Mein Profil</div>
+      </div>
+      <div class="sidebar-user">
+        <div class="av" style="width:30px;height:30px;font-size:11px">${ini(CU.firstName+CU.lastName)}</div>
+        <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${CU.firstName} ${CU.lastName}</div><div style="font-size:11px;color:var(--text-secondary)">${CU.jobTitle||CU.username}</div></div>
+        <button class="btn btn-sm" onclick="logout()" style="padding:4px 6px;border-color:transparent" title="Abmelden"><i class="ti ti-logout"></i></button>
+      </div>
+    </div>
+    <div class="main">
+      <div class="topbar"><h1 id="page-title">Dashboard</h1><div id="topbar-action"></div></div>
+      <div class="content" id="main-content"></div>
+    </div>
+  </div>`;
+  render();
+}
+
+function nav(view,id1,id2){ AS={view,customerId:id1||null,projectId:id2||null,userId:id1||null}; render(); }
+
+function render(){
+  const el=document.getElementById('main-content'); if(!el) return;
+  document.querySelectorAll('.nav-item').forEach(n=>{ const v=n.dataset.view; n.classList.toggle('active',v===AS.view||(AS.view==='customer-detail'&&v==='customers')||(AS.view==='project-detail'&&v==='projects')||(AS.view==='user-detail'&&v==='user-admin')); });
+  const titles={dashboard:'Dashboard',inbox:'Inbox',customers:'Kunden','customer-detail':'Kundendetail',projects:'Alle Projekte','project-detail':'Projektdetail','user-admin':'Benutzer','user-detail':'Benutzerdetail','my-profile':'Mein Profil','field-admin':'Feldbezeichnungen','approval-admin':'Genehmigungsregeln','branding-admin':'Logo & Branding'};
+  document.getElementById('page-title').textContent=titles[AS.view]||'';
+  const act=document.getElementById('topbar-action'); act.innerHTML='';
+  if(AS.view==='dashboard') act.innerHTML='<button class="btn btn-primary" onclick="openProjModal()"><i class="ti ti-plus"></i> Neue Projektanfrage</button>';
+  else if(AS.view==='customers') act.innerHTML='<button class="btn btn-primary" onclick="openCustModal()"><i class="ti ti-plus"></i> Neuer Kunde</button>';
+  else if(AS.view==='customer-detail') act.innerHTML='<button class="btn btn-primary" onclick="openProjModal()"><i class="ti ti-plus"></i> Neue Projektanfrage</button>';
+  else if(AS.view==='user-admin') act.innerHTML='<button class="btn btn-primary" onclick="openUserModal()"><i class="ti ti-plus"></i> Neuer Benutzer</button>';
+  const views={dashboard:renderDashboard,inbox:renderInbox,customers:renderCustomers,'customer-detail':renderCustDetail,projects:renderProjects,'project-detail':renderProjDetail,'user-admin':renderUserAdmin,'user-detail':renderUserDetail,'my-profile':()=>renderUserCard(CU),'field-admin':renderFieldAdmin,'approval-admin':renderApprovalAdmin,'branding-admin':renderBrandingAdmin};
+  el.innerHTML=(views[AS.view]||(() => ''))();
+}
+
+// ════════════════════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════════════════════
+function renderDashboard(){
+  const tc=DB.customers.length,tp=DB.projects.length,tv=DB.projects.reduce((s,p)=>s+(parseFloat(p.amount)||0)*((parseFloat(p.probability)||0)/100),0),ap=DB.projects.filter(p=>p.status!=='Success'&&p.status!=='Loss'&&p.status!=='On Hold').length;
+  const ic=iCount(CU.userId),rC=[...DB.customers].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5),rP=[...DB.projects].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+  return `<div class="g4"><div class="sc"><div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">Kunden</div><div style="font-size:22px;font-weight:500">${tc}</div></div><div class="sc"><div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">Projekte</div><div style="font-size:22px;font-weight:500">${tp}</div></div><div class="sc"><div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">Aktive Anfragen</div><div style="font-size:22px;font-weight:500">${ap}</div></div><div class="sc"><div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">Pipeline (gew.)</div><div style="font-size:22px;font-weight:500">€ ${Math.round(tv).toLocaleString('de-DE')}</div></div></div>${ic>0?`<div style="background:var(--blue-bg);border:0.5px solid var(--blue);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:13px;color:var(--blue-text)"><i class="ti ti-inbox"></i> <strong>${ic}</strong> ungelesene Nachricht${ic>1?'en':''} in Ihrer Inbox.</span><button class="btn btn-sm" style="border-color:var(--blue);color:var(--blue-text)" onclick="nav('inbox')">Zur Inbox</button></div>`:''}<div class="g2"><div class="card"><div class="card-title">Neueste Kunden</div>${rC.length===0?'<div class="empty"><i class="ti ti-users"></i>Noch keine Kunden</div>':`<table class="tbl"><thead><tr><th>${lbl('company')}</th><th>Ort</th></tr></thead><tbody>${rC.map(c=>`<tr class="cl" onclick="nav('customer-detail','${c.id}')"><td>${c.company}</td><td style="color:var(--text-secondary)">${c.city||'-'}</td></tr>`).join('')}</tbody></table>`}</div><div class="card"><div class="card-title">Neueste Projekte</div>${rP.length===0?'<div class="empty"><i class="ti ti-folder"></i>Noch keine Projekte</div>':`<table class="tbl"><thead><tr><th>Projekt</th><th>Status</th><th>Fälligkeit</th></tr></thead><tbody>${rP.map(p=>{const c=DB.customers.find(x=>x.id===p.customerId);return`<tr class="cl" onclick="nav('project-detail',null,'${p.id}')"><td><strong>${p.name}</strong><br><small style="color:var(--text-secondary)">${c?c.company:''}</small></td><td>${sBadge(p.status)}</td><td>${dChip(p.dueDate)}</td></tr>`;}).join('')}</tbody></table>`}</div></div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  INBOX
+// ════════════════════════════════════════════════════════════
+function renderInbox(){
+  const items=DB.inbox.filter(x=>x.toUserId===CU.userId).sort((a,b)=>b.createdAt-a.createdAt);
+  return `<div class="card" style="padding:0;overflow:hidden">${items.length===0?'<div class="empty"><i class="ti ti-inbox"></i><div>Keine Nachrichten</div></div>':items.map(item=>`<div class="inbox-item ${item.read?'':'unread'}" onclick="markRead('${item.id}')"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span style="font-weight:${item.read?400:500};font-size:13px">${item.subject}</span><span style="font-size:11px;color:var(--text-secondary)">${fmtDT(item.createdAt)}</span></div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">${item.body}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${item.status==='pending'?`<button class="btn btn-success btn-sm" onclick="event.stopPropagation();approveItem('${item.id}')"><i class="ti ti-check"></i> Genehmigen</button><button class="btn btn-sm btn-danger" onclick="event.stopPropagation();rejectItem('${item.id}')"><i class="ti ti-x"></i> Ablehnen</button>`:`<span class="badge ${item.status==='approved'?'bg':'br'}">${item.status==='approved'?'Genehmigt':'Abgelehnt'}</span>`}<button class="btn btn-sm" onclick="event.stopPropagation();nav('project-detail',null,'${item.projectId}')"><i class="ti ti-folder"></i> Projekt</button></div></div>`).join('')}</div>`;
+}
+async function markRead(id){ const item=DB.inbox.find(x=>x.id===id); if(item&&!item.read){ item.read=true; await saveInboxItem(item); } render(); }
+
+// ════════════════════════════════════════════════════════════
+//  APPROVAL WORKFLOW
+// ════════════════════════════════════════════════════════════
+async function submitProjectForApproval(projectId){
+  const p=DB.projects.find(x=>x.id===projectId),cu=DB.customers.find(x=>x.id===p?.customerId); if(!p) return;
+  const creator=DB.users.find(x=>x.userId===p.createdBy)||CU,needed=getRequiredApprovers(p);
+  if(needed===0){alert('Keine Genehmigungsregel trifft zu.');return;}
+  const approvers=[creator.firstApproverId,creator.secondApproverId,creator.thirdApproverId].filter(Boolean).slice(0,needed);
+  if(!approvers.length){alert('Keine Genehmiger im Benutzerprofil hinterlegt.');return;}
+  p.approvalStatus='pending'; p.approvalStage=0; p.approvalChain=approvers;
+  const inboxItem={id:gId(),toUserId:approvers[0],fromUserId:CU.userId,subject:`Genehmigung (1/${needed}): ${p.name}`,body:`${CU.firstName} ${CU.lastName} bittet um Genehmigung. Kunde: ${cu?cu.company:''} · Volumen: € ${(parseFloat(p.amount)||0).toLocaleString('de-DE')}`,projectId:p.id,status:'pending',read:false,createdAt:Date.now()};
+  DB.inbox.push(inboxItem);
+  addActivity(p,'system',`Zur Genehmigung eingereicht (${needed} Stufe${needed>1?'n':''} erforderlich)`);
+  await Promise.all([saveProject(p),saveInboxItem(inboxItem)]);
+  alert('Zur Genehmigung eingereicht.'); render(); initRoot();
+}
+
+async function approveItem(id){
+  const item=DB.inbox.find(x=>x.id===id); if(!item) return;
+  item.status='approved'; item.read=true;
+  const p=DB.projects.find(x=>x.id===item.projectId);
+  if(p&&p.approvalChain){ const nextIdx=(p.approvalStage||0)+1; if(nextIdx<p.approvalChain.length){ p.approvalStage=nextIdx; const n=p.approvalChain.length; const ni={id:gId(),toUserId:p.approvalChain[nextIdx],fromUserId:CU.userId,subject:`Genehmigung (${nextIdx+1}/${n}): ${p.name}`,body:`Stufe ${nextIdx} genehmigt von ${CU.firstName} ${CU.lastName}.`,projectId:p.id,status:'pending',read:false,createdAt:Date.now()}; DB.inbox.push(ni); addActivity(p,'system',`Stufe ${nextIdx} genehmigt. Weiter an ${uName(p.approvalChain[nextIdx])}.`); await Promise.all([saveProject(p),saveInboxItem(item),saveInboxItem(ni)]); }else{ p.approvalStatus='approved'; p.status='Angebot versendet'; addActivity(p,'system','Genehmigung vollständig abgeschlossen.'); await Promise.all([saveProject(p),saveInboxItem(item)]); } }
+  render(); initRoot();
+}
+
+async function rejectItem(id){
+  const item=DB.inbox.find(x=>x.id===id); if(!item) return;
+  item.status='rejected'; item.read=true;
+  const p=DB.projects.find(x=>x.id===item.projectId);
+  if(p){ p.approvalStatus='rejected'; addActivity(p,'system',`Genehmigung abgelehnt von ${CU.firstName} ${CU.lastName}.`); await Promise.all([saveProject(p),saveInboxItem(item)]); }
+  render(); initRoot();
+}
+
+// ════════════════════════════════════════════════════════════
+//  ACTIVITIES
+// ════════════════════════════════════════════════════════════
+function addActivity(p,type,text){ if(!p.activities) p.activities=[]; p.activities.push({id:gId(),type,text,userId:CU?.userId,createdAt:Date.now()}); }
+async function postComment(projectId){ const el=document.getElementById('comment-input'); if(!el||!el.value.trim()) return; const p=DB.projects.find(x=>x.id===projectId); if(!p) return; addActivity(p,'comment',el.value.trim()); el.value=''; await saveProject(p); const feed=document.getElementById('activity-feed'); if(feed) feed.innerHTML=renderActivityFeed(p); }
+function renderActivityFeed(p){ const acts=(p.activities||[]).slice().reverse(); if(!acts.length) return `<div style="color:var(--text-secondary);font-size:13px;padding:8px 0">Noch keine Aktivitäten.</div>`; return acts.map(a=>{ const u=DB.users.find(x=>x.userId===a.userId),isSystem=a.type==='system'; return `<div class="afeed-item">${isSystem?`<div style="width:28px;height:28px;border-radius:50%;background:var(--bg-secondary);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-settings" style="font-size:14px;color:var(--text-secondary)"></i></div>`:`<div class="av" style="width:28px;height:28px;font-size:10px">${u?ini(u.firstName+u.lastName):'?'}</div>`}<div style="flex:1;min-width:0"><div style="font-size:12px;margin-bottom:2px">${isSystem?`<span style="color:var(--text-secondary)">System</span>`:`<span style="font-weight:500">${u?u.firstName+' '+u.lastName:'Unbekannt'}</span>`} <span style="color:var(--text-secondary)">· ${fmtDT(a.createdAt)}</span></div><div style="font-size:13px;color:${isSystem?'var(--text-secondary)':'var(--text-primary)'}">${a.text}</div></div></div>`; }).join(''); }
+
+// ════════════════════════════════════════════════════════════
+//  ATTACHMENTS
+// ════════════════════════════════════════════════════════════
+function renderAttBox(pid,type,label,icon){ const p=DB.projects.find(x=>x.id===pid); if(!p) return ''; if(!p.attachments) p.attachments={presentation:[],offer:[],rfp:[]}; const files=p.attachments[type]||[]; return `<div class="card"><div class="card-title"><span><i class="ti ti-${icon}"></i> ${label}</span><label class="btn btn-sm btn-primary" style="cursor:pointer"><i class="ti ti-upload"></i> Hochladen<input type="file" style="display:none" multiple onchange="handleUpload('${pid}','${type}',this)"></label></div><div>${files.length===0?`<div style="color:var(--text-secondary);font-size:13px;padding:4px 0">Noch keine Dateien.</div>`:files.map(f=>`<div class="att-box"><i class="ti ti-file" style="font-size:20px;color:var(--blue)"></i><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</div><div style="font-size:11px;color:var(--text-secondary)">${f.size} · ${fmtDate(f.uploadedAt)} · ${uName(f.uploadedBy)}</div></div><button class="btn btn-sm btn-danger" onclick="removeAtt('${pid}','${type}','${f.id}')"><i class="ti ti-trash"></i></button></div>`).join('')}</div></div>`; }
+async function handleUpload(pid,type,input){ const p=DB.projects.find(x=>x.id===pid); if(!p) return; if(!p.attachments) p.attachments={presentation:[],offer:[],rfp:[]}; Array.from(input.files).forEach(f=>{ p.attachments[type].push({id:gId(),name:f.name,size:formatBytes(f.size),uploadedAt:Date.now(),uploadedBy:CU.userId}); addActivity(p,'system',`Datei hochgeladen: "${f.name}"`); }); await saveProject(p); render(); input.value=''; }
+async function removeAtt(pid,type,fid){ if(!confirm('Datei entfernen?')) return; const p=DB.projects.find(x=>x.id===pid); if(!p) return; const f=p.attachments[type].find(x=>x.id===fid); if(f) addActivity(p,'system',`Datei entfernt: "${f.name}"`); p.attachments[type]=(p.attachments[type]||[]).filter(x=>x.id!==fid); await saveProject(p); render(); }
+
+// ════════════════════════════════════════════════════════════
+//  CUSTOMERS
+// ════════════════════════════════════════════════════════════
+function renderCustomers(){ return `<div style="margin-bottom:16px"><input type="text" style="padding:6px 10px;border:0.5px solid var(--border-mid);border-radius:var(--radius);background:var(--bg-primary);color:var(--text-primary);font-size:13px;width:220px" placeholder="Suche..." oninput="filterC(this.value)"></div><div class="card" style="padding:0;overflow:hidden">${DB.customers.length===0?'<div class="empty"><i class="ti ti-users"></i><div>Noch keine Kunden</div></div>':`<table class="tbl"><thead><tr><th>${lbl('company')}</th><th>${lbl('city')}</th><th>${lbl('country')}</th><th>AP</th><th>Projekte</th><th></th></tr></thead><tbody id="ctb">${cRows(DB.customers)}</tbody></table>`}</div>`; }
+function cRows(list){ return list.map(c=>{ const pj=DB.projects.filter(p=>p.customerId===c.id).length,ap=(c.contacts||[]).length; return `<tr class="cl" onclick="nav('customer-detail','${c.id}')"><td><strong>${c.company}</strong></td><td style="color:var(--text-secondary)">${c.city||'-'}</td><td style="color:var(--text-secondary)">${c.country||'-'}</td><td><span class="badge bt">${ap}</span></td><td><span class="badge bb">${pj}</span></td><td><button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteCust('${c.id}')"><i class="ti ti-trash"></i></button></td></tr>`; }).join(''); }
+function filterC(q){ const f=DB.customers.filter(c=>!q||[c.company,c.city,c.country].join(' ').toLowerCase().includes(q.toLowerCase())); const t=document.getElementById('ctb'); if(t) t.innerHTML=cRows(f); }
+
+function renderContactsSection(c){ const contacts=c.contacts||[]; if(!contacts.length) return `<div style="color:var(--text-secondary);font-size:13px;padding:8px 0">Noch keine Ansprechpartner.</div>`; return CONTACT_ROLES.map(role=>{ const rc=contacts.filter(a=>a.role===role); if(!rc.length) return ''; return `<div style="margin-bottom:12px"><div style="margin-bottom:6px"><span class="badge ${ROLE_BADGE[role]}">${role}</span></div>${rc.map(ap=>`<div style="background:var(--bg-secondary);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;display:flex;align-items:flex-start;gap:10px"><div class="av" style="width:32px;height:32px;font-size:11px">${ini((ap.firstName||'')+(ap.lastName||''))}</div><div style="flex:1"><div style="font-size:13px;font-weight:500">${ap.firstName||''} ${ap.lastName||''}</div><div style="font-size:12px;color:var(--text-secondary)">${ap.position||''}</div><div style="font-size:12px;color:var(--text-secondary)">${ap.email||''}${ap.email&&ap.phone?' · ':''}${ap.phone||''}</div></div><button class="btn btn-sm btn-danger" onclick="deleteContact('${c.id}','${ap.id}')"><i class="ti ti-trash"></i></button></div>`).join('')}</div>`; }).join(''); }
+
+function renderRankPrices(c){ const rp=c.rankPrices||[]; return `<div style="overflow-x:auto"><div class="rank-hdr"><span>Rank</span><span style="text-align:right">Onsite €/h</span><span style="text-align:right">Remote €/h</span><span style="text-align:right">Reisezeit €/h</span><span style="text-align:right">Anteil %</span><span></span></div>${RANKS.map(rank=>{ const r=rp.find(x=>x.rank===rank)||{}; return `<div class="rank-row"><span style="font-size:12px">${rank}</span>${['onsite','remote','travel','share'].map(f=>`<input type="number" style="padding:4px 6px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary);text-align:right" data-rank="${rank}" data-field="${f}" value="${r[f]||''}" placeholder="–" onchange="updateRankPrice('${c.id}',this)">`).join('')}<span></span></div>`; }).join('')}</div>`; }
+async function updateRankPrice(cid,input){ const c=DB.customers.find(x=>x.id===cid); if(!c) return; if(!c.rankPrices) c.rankPrices=[]; const rank=input.dataset.rank,field=input.dataset.field; let r=c.rankPrices.find(x=>x.rank===rank); if(!r){ r={rank}; c.rankPrices.push(r); } r[field]=input.value; await saveCustomer(c); }
+
+function renderCustDetail(){ const c=DB.customers.find(x=>x.id===AS.customerId); if(!c) return '<div class="empty">Kunde nicht gefunden</div>'; const projects=DB.projects.filter(p=>p.customerId===c.id); return `<div class="back-btn" onclick="nav('customers')"><i class="ti ti-arrow-left"></i> Zurück</div><div class="g2"><div class="card"><div class="card-title">Kundendaten <button class="btn btn-sm" onclick="openCustModal('${c.id}')"><i class="ti ti-edit"></i> Bearbeiten</button></div><div class="field"><label>${lbl('company')}</label><div style="font-size:15px;font-weight:500">${c.company||'-'}</div></div><div class="field"><label>${lbl('website')}</label><div style="font-size:13px">${c.website||'-'}</div></div><div class="divider"></div><div class="st">Adresse</div><div class="g2"><div class="field"><label>${lbl('street')}</label><div style="font-size:13px">${c.street||'-'}</div></div><div class="field"><label>${lbl('zip')} / ${lbl('city')}</label><div style="font-size:13px">${c.zip||''} ${c.city||''}</div></div><div class="field"><label>${lbl('country')}</label><div style="font-size:13px">${c.country||'-'}</div></div></div></div><div class="card"><div class="card-title">Preisvereinbarungen</div><div class="g2"><div class="field"><label>${lbl('hourlyRate')}</label><div style="font-size:16px;font-weight:500">€ ${c.hourlyRate||'-'}</div></div><div class="field"><label>${lbl('travelTimeRate')}</label><div style="font-size:16px;font-weight:500">€ ${c.travelTimeRate||'-'}</div></div><div class="field"><label>${lbl('travelCostModel')}</label><div style="font-size:13px">${c.travelCostModel||'-'}</div></div><div class="field"><label>${lbl('travelCostFlat')}</label><div style="font-size:13px">${c.travelCostFlat?'€ '+c.travelCostFlat:'-'}</div></div></div></div></div><div class="card"><div class="card-title">Rank-Preistabelle <span style="font-size:12px;color:var(--text-secondary);font-weight:400">Direktspeicherung</span></div>${renderRankPrices(c)}</div><div class="card"><div class="card-title">Ansprechpartner (${(c.contacts||[]).length}) <button class="btn btn-primary btn-sm" onclick="openContactModal('${c.id}')"><i class="ti ti-plus"></i> Hinzufügen</button></div><div id="contacts-section">${renderContactsSection(c)}</div></div><div class="card" style="padding:0;overflow:hidden"><div style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid var(--border-light)"><span style="font-weight:500;font-size:14px">Projektanfragen (${projects.length})</span><button class="btn btn-primary btn-sm" onclick="openProjModal()"><i class="ti ti-plus"></i> Neue Anfrage</button></div>${projects.length===0?'<div class="empty"><i class="ti ti-folder"></i><div>Noch keine Projekte</div></div>':`<table class="tbl" style="table-layout:fixed;width:100%"><thead><tr><th style="width:26%">Projektname</th><th style="width:14%">Vertragsart</th><th style="width:20%">SAP-Themen</th><th style="width:14%">Betrag</th><th style="width:18%">Status</th><th style="width:8%"></th></tr></thead><tbody>${projects.map(p=>`<tr class="cl" onclick="nav('project-detail',null,'${p.id}')"><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${p.name}</strong></td><td><span class="badge bgr">${p.contractType||'-'}</span></td><td style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(p.sapCategories||[]).join(', ')||'-'}</td><td>€ ${(parseFloat(p.amount)||0).toLocaleString('de-DE')}</td><td>${sBadge(p.status)}</td><td><button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteProjItem('${p.id}')"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</tbody></table>`}</div>`; }
+
+// ════════════════════════════════════════════════════════════
+//  PROJECTS LIST
+// ════════════════════════════════════════════════════════════
+function renderProjects(){ return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center"><input type="text" id="ps" style="padding:6px 10px;border:0.5px solid var(--border-mid);border-radius:var(--radius);background:var(--bg-primary);color:var(--text-primary);font-size:13px;width:180px" placeholder="Suche..." oninput="filterP()">${Object.keys(SAP_CATS).map(cat=>`<button class="tag" data-cat="${cat}" onclick="tCat('${cat}')">${cat}</button>`).join('')}<select id="pf" onchange="filterP()" style="padding:6px 10px;border:0.5px solid var(--border-mid);border-radius:var(--radius);background:var(--bg-primary);color:var(--text-primary);font-size:13px"><option value="">Alle Status</option>${PROJ_STATUSES.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="card" style="padding:0;overflow:hidden"><table class="tbl" style="table-layout:fixed;width:100%"><thead><tr><th style="width:20%">Projekt</th><th style="width:15%">Kunde</th><th style="width:10%">Typ</th><th style="width:10%">Betrag</th><th style="width:8%">%</th><th style="width:15%">Status</th><th style="width:8%">Ø-Rate</th><th style="width:14%">Genehmigung</th></tr></thead><tbody id="ptb">${pRows(DB.projects)}</tbody></table>${DB.projects.length===0?'<div class="empty"><i class="ti ti-folder"></i><div>Noch keine Projekte</div></div>':''}</div>`; }
+function tCat(cat){ aCF.has(cat)?aCF.delete(cat):aCF.add(cat); document.querySelectorAll('.tag[data-cat]').forEach(el=>el.classList.toggle('sel',aCF.has(el.dataset.cat))); filterP(); }
+function filterP(){ const q=(document.getElementById('ps')||{}).value||'',sf=(document.getElementById('pf')||{}).value||''; let list=DB.projects; if(q) list=list.filter(p=>{ const c=DB.customers.find(x=>x.id===p.customerId); return [p.name,c&&c.company].join(' ').toLowerCase().includes(q.toLowerCase()); }); if(aCF.size>0) list=list.filter(p=>(p.sapCategories||[]).some(cat=>aCF.has(cat))); if(sf) list=list.filter(p=>p.status===sf); const t=document.getElementById('ptb'); if(t) t.innerHTML=pRows(list); }
+function pRows(list){ return list.map(p=>{ const c=DB.customers.find(x=>x.id===p.customerId),avg=calcProjAvg(p),ap=p.approvalStatus; return `<tr class="cl" onclick="nav('project-detail',null,'${p.id}')"><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${p.name}</strong></td><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c?c.company:'-'}</td><td><span class="badge bgr" style="font-size:10px">${p.contractType||'-'}</span></td><td>€ ${(parseFloat(p.amount)||0).toLocaleString('de-DE')}</td><td>${p.probability||0}%</td><td>${sBadge(p.status)}</td><td style="font-weight:500;color:var(--blue)">${avg!=null?'€'+avg:'-'}</td><td>${ap==='approved'?'<span class="badge bg">OK</span>':ap==='pending'?'<span class="badge ba">Ausstehend</span>':ap==='rejected'?'<span class="badge br">Abgelehnt</span>':''}</td></tr>`; }).join(''); }
+
+// ════════════════════════════════════════════════════════════
+//  PROJECT DETAIL
+// ════════════════════════════════════════════════════════════
+function renderProjDetail(){ const p=DB.projects.find(x=>x.id===AS.projectId); if(!p) return '<div class="empty">Projekt nicht gefunden</div>'; const c=DB.customers.find(x=>x.id===p.customerId),avg=calcProjAvg(p),ap=p.approvalStatus,needed=getRequiredApprovers(p),canSubmit=!ap||ap==='rejected',chain=p.approvalChain||[]; return `<div class="back-btn" onclick="${c?`nav('customer-detail','${c.id}')`:`nav('projects')`}"><i class="ti ti-arrow-left"></i> Zurück</div><div class="g2"><div class="card"><div class="card-title">${lbl('projName')} <button class="btn btn-sm" onclick="openProjModal('${p.id}')"><i class="ti ti-edit"></i> Bearbeiten</button></div><div style="font-size:15px;font-weight:500;margin-bottom:12px">${p.name}</div><div class="g2"><div class="field"><label>${lbl('projContractType')}</label><span class="badge bgr">${p.contractType||'-'}</span></div><div class="field"><label>${lbl('projProjectType')}</label><span class="badge bt">${p.projectType||'-'}</span></div><div class="field"><label>Kunde</label><div style="font-size:13px;cursor:pointer;color:var(--blue)" onclick="nav('customer-detail','${p.customerId}')">${c?c.company:'-'}</div></div></div><div class="divider"></div><div style="background:var(--bg-secondary);border-radius:var(--radius);padding:12px 14px;display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px"><div><div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px">Status</div>${sBadge(p.status)}</div><div><div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px">Fälligkeit</div><div style="font-size:13px;font-weight:500">${p.dueDate?new Date(p.dueDate).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'-'} ${dChip(p.dueDate)}</div></div></div><div class="g2"><div class="field"><label>${lbl('projAmount')}</label><div style="font-size:18px;font-weight:500">€ ${(parseFloat(p.amount)||0).toLocaleString('de-DE')}</div></div><div class="field"><label>${lbl('projProbability')}</label><div style="font-size:18px;font-weight:500">${p.probability||0}%</div><div class="pb"><div class="pf" style="width:${p.probability||0}%"></div></div></div><div class="field"><label>Gewichteter Wert</label><div style="font-size:14px;font-weight:500;color:var(--blue)">€ ${Math.round((parseFloat(p.amount)||0)*((parseFloat(p.probability)||0)/100)).toLocaleString('de-DE')}</div></div><div class="field"><label>Ø-Stundensatz</label><div style="font-size:14px;font-weight:500;color:var(--blue)">${avg!=null?'€ '+avg+' / h':'-'}</div></div></div>${p.description?`<div class="field"><label>${lbl('projDescription')}</label><div style="font-size:13px;color:var(--text-secondary)">${p.description}</div></div>`:''}</div><div class="card"><div class="card-title">SAP-Themen & Module</div>${Object.entries(SAP_CATS).map(([cat,subs])=>{ const sel=(p.sapCategories||[]).includes(cat),ss=(p.sapSubmodules||{})[cat]||[]; if(!sel) return ''; return `<div style="margin-bottom:10px"><span class="badge bb" style="font-size:12px;padding:4px 10px">${cat}</span>${ss.length>0?`<div class="sub-sec" style="margin-top:4px"><div style="font-size:11px;font-weight:500;color:var(--text-secondary);margin-bottom:4px">Untermodule</div><div style="display:flex;flex-wrap:wrap;gap:4px">${ss.map(s=>`<span class="badge bgr">${s}</span>`).join('')}</div></div>`:''}</div>`; }).join('')}${!(p.sapCategories||[]).length?'<div style="color:var(--text-secondary);font-size:13px">Keine SAP-Themen</div>':''}<div class="divider"></div><div style="font-size:13px;font-weight:500;margin-bottom:8px">Genehmigung</div>${needed>0?`<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">${needed} Genehmiger erforderlich</div>`:'<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">Keine Regel trifft zu</div>'}${ap==='approved'?'<span class="badge bg">Vollständig genehmigt</span>':ap==='pending'?`<span class="badge ba">Ausstehend – Stufe ${(p.approvalStage||0)+1}/${chain.length}</span>`:ap==='rejected'?'<span class="badge br">Abgelehnt</span>':'<span class="badge bgr">Nicht eingereicht</span>'}${chain.length>0?`<div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">${chain.map((uid,i)=>`<div>${i+1}. ${uName(uid)} ${i<(p.approvalStage||0)?'<span class="badge bg" style="font-size:10px">OK</span>':i===(p.approvalStage||0)&&ap==='pending'?'<span class="badge ba" style="font-size:10px">Ausstehend</span>':''}</div>`).join('')}</div>`:''} ${canSubmit?`<div style="margin-top:12px"><button class="btn btn-success btn-sm" onclick="submitProjectForApproval('${p.id}')"><i class="ti ti-send"></i> Zur Genehmigung einreichen</button></div>`:''}</div></div><div class="card"><div class="card-title">${lbl('leistung_component')} <button class="btn btn-primary btn-sm" onclick="addL('${p.id}')"><i class="ti ti-plus"></i> Zeile</button></div><div class="lhdr"><span>${lbl('leistung_component')}</span><span>${lbl('leistung_desc')}</span><span>${lbl('leistung_effort')}</span><span>${lbl('leistung_price')}</span><span></span></div><div id="lrows">${renderLRows(p)}</div>${avg!=null?`<div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border-light);font-size:13px;color:var(--text-secondary)">Gewichteter Ø-Stundensatz: <strong style="color:var(--text-primary)">€ ${avg} / h</strong></div>`:''}</div>${renderAttBox(p.id,'presentation','Kundenpräsentation','presentation')}${renderAttBox(p.id,'offer','Angebot','file-description')}${renderAttBox(p.id,'rfp','RfP (Request for Proposal)','file-text')}<div class="card"><div class="card-title">Aktivitätsfeed & Kommentare</div><div style="display:flex;gap:8px;margin-bottom:16px"><textarea id="comment-input" placeholder="Kommentar hinzufügen..." style="flex:1;padding:8px 10px;border:0.5px solid var(--border-mid);border-radius:var(--radius);background:var(--bg-primary);color:var(--text-primary);font-size:13px;resize:vertical;min-height:60px;font-family:inherit"></textarea><button class="btn btn-primary" onclick="postComment('${p.id}')" style="align-self:flex-start"><i class="ti ti-send"></i> Senden</button></div><div id="activity-feed">${renderActivityFeed(p)}</div></div>`; }
+
+function renderLRows(p){ const rows=p.leistungen||[],c=DB.customers.find(x=>x.id===p.customerId); if(!rows.length) return `<div style="padding:10px 0;color:var(--text-secondary);font-size:13px">Noch keine Zeilen.</div>`; return rows.map((l,i)=>{ const rp=c?calcAvgRate(c.id,l.rankName):null,avgC=rp?`<div style="font-size:11px;color:var(--blue);margin-top:2px">Ø € ${Math.round(((parseFloat(rp.onsite)||0)+(parseFloat(rp.remote)||0))/2)} | Anteil: ${rp.share||0}%</div>`:''; return `<div class="lrow"><input style="padding:5px 7px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary)" value="${l.component||''}" placeholder="${lbl('leistung_component')}" onchange="upL('${p.id}',${i},'component',this.value)"><textarea style="padding:5px 7px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary);resize:vertical;min-height:32px;font-family:inherit" onchange="upL('${p.id}',${i},'desc',this.value)">${l.desc||''}</textarea><input type="number" style="padding:5px 7px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary);text-align:right" value="${l.effort||''}" placeholder="h" onchange="upL('${p.id}',${i},'effort',this.value)"><div><select style="padding:5px 7px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary);width:100%" onchange="upL('${p.id}',${i},'rankName',this.value)"><option value="">– Rank –</option>${RANKS.map(r=>`<option value="${r}" ${l.rankName===r?'selected':''}>${r}</option>`).join('')}</select>${avgC}</div><button class="btn btn-sm btn-danger" onclick="rmL('${p.id}',${i})"><i class="ti ti-trash"></i></button></div>`; }).join(''); }
+async function addL(pid){ const p=DB.projects.find(x=>x.id===pid); if(!p) return; if(!p.leistungen) p.leistungen=[]; p.leistungen.push({component:'',desc:'',effort:'',rankName:''}); await saveProject(p); const el=document.getElementById('lrows'); if(el) el.innerHTML=renderLRows(p); }
+async function upL(pid,idx,f,v){ const p=DB.projects.find(x=>x.id===pid); if(!p||!p.leistungen) return; p.leistungen[idx][f]=v; await saveProject(p); const el=document.getElementById('lrows'); if(el) el.innerHTML=renderLRows(p); }
+async function rmL(pid,idx){ const p=DB.projects.find(x=>x.id===pid); if(!p||!p.leistungen) return; p.leistungen.splice(idx,1); await saveProject(p); const el=document.getElementById('lrows'); if(el) el.innerHTML=renderLRows(p); }
+
+// ════════════════════════════════════════════════════════════
+//  ADMIN VIEWS
+// ════════════════════════════════════════════════════════════
+function renderUserAdmin(){ return `<div class="card" style="padding:0;overflow:hidden">${DB.users.length===0?'<div class="empty"><i class="ti ti-users-group"></i><div>Noch keine Benutzer</div></div>':`<table class="tbl"><thead><tr><th>Benutzer</th><th>Username</th><th>Position</th><th>Abteilung</th><th>1. Genehmiger</th><th></th></tr></thead><tbody>${DB.users.map(u=>`<tr class="cl" onclick="nav('user-detail','${u.userId}')"><td><div style="display:flex;align-items:center;gap:8px"><div class="av" style="width:28px;height:28px;font-size:10px">${ini(u.firstName+u.lastName)}</div><div><div style="font-weight:500">${u.firstName} ${u.lastName}</div><div style="font-size:12px;color:var(--text-secondary)">${u.email||''}</div></div></div></td><td style="color:var(--text-secondary)">${u.username}</td><td>${u.jobTitle||'-'}</td><td>${u.department||'-'}</td><td style="font-size:12px">${uName(u.firstApproverId)}</td><td><button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteUser('${u.userId}')"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</tbody></table>`}</div>`; }
+function renderUserDetail(){ const u=DB.users.find(x=>x.userId===AS.userId); if(!u) return '<div class="empty">Benutzer nicht gefunden</div>'; return `<div class="back-btn" onclick="nav('user-admin')"><i class="ti ti-arrow-left"></i> Zurück</div>${renderUserCard(u)}`; }
+function renderUserCard(u){ const lo=(LOCALES.find(l=>l.v===u.defaultLocale)||{l:u.defaultLocale||'-'}).l; return `<div class="card"><div class="card-title"><div style="display:flex;align-items:center;gap:12px"><div class="av" style="width:44px;height:44px;font-size:14px">${ini(u.firstName+u.lastName)}</div><div><div style="font-size:16px;font-weight:500">${u.firstName} ${u.lastName}</div><div style="font-size:13px;color:var(--text-secondary)">${u.jobTitle||''}</div></div></div><button class="btn btn-sm" onclick="openUserModal('${u.userId}')"><i class="ti ti-edit"></i> Bearbeiten</button></div><div class="divider"></div><div class="st">Zugangsdaten</div><div class="g2"><div class="field"><label>Benutzer-ID</label><div style="font-size:12px;font-family:monospace;color:var(--text-secondary)">${u.userId}</div></div><div class="field"><label>Benutzername</label><div style="font-size:13px">${u.username}</div></div><div class="field"><label>E-Mail</label><div style="font-size:13px">${u.email||'-'}</div></div><div class="field"><label>Sprache</label><div style="font-size:13px">${lo}</div></div></div><div class="st">Organisation</div><div class="g3"><div class="field"><label>Job Code</label><div style="font-size:13px">${u.jobCode||'-'}</div></div><div class="field"><label>Job Title</label><div style="font-size:13px">${u.jobTitle||'-'}</div></div><div class="field"><label>Legal Entity</label><div style="font-size:13px">${u.legalEntity||'-'}</div></div><div class="field"><label>Division</label><div style="font-size:13px">${u.division||'-'}</div></div><div class="field"><label>Department</label><div style="font-size:13px">${u.department||'-'}</div></div><div class="field"><label>Standort</label><div style="font-size:13px">${u.location||'-'}</div></div></div><div class="st">Genehmigungshierarchie</div><div class="g2"><div class="field"><label>Manager</label><div style="font-size:13px">${uName(u.managerId)}</div></div><div class="field"><label>Genehmigungsbetrag</label><div style="font-size:13px">${u.approvalAmount?'€ '+parseFloat(u.approvalAmount).toLocaleString('de-DE'):'-'}</div></div><div class="field"><label>1. Genehmiger</label><div style="font-size:13px">${uName(u.firstApproverId)}</div></div><div class="field"><label>2. Genehmiger</label><div style="font-size:13px">${uName(u.secondApproverId)}</div></div><div class="field"><label>3. Genehmiger</label><div style="font-size:13px">${uName(u.thirdApproverId)}</div></div></div>${(u.custom01||u.custom02||u.custom03||u.custom04||u.custom05)?`<div class="st">Custom Felder</div><div class="g2">${['custom01','custom02','custom03','custom04','custom05'].filter(k=>u[k]).map(k=>`<div class="field"><label>${lbl(k)}</label><div style="font-size:13px">${u[k]}</div></div>`).join('')}</div>`:''}</div>`; }
+
+function renderApprovalAdmin(){ return `<div class="card"><div class="card-title">Genehmigungsregeln <button class="btn btn-primary btn-sm" onclick="addRule()"><i class="ti ti-plus"></i> Regel hinzufügen</button></div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">Regeln nach Volumen (€) und Projektkategorie. Bei mehreren Treffern gilt die höchste Stufe.</div><div class="rule-hdr"><span>Min. Volumen (€)</span><span>Max. Volumen (€)</span><span>Projektkategorie</span><span>Genehmigungsstufen</span><span></span></div><div id="rules-container">${renderRuleRows()}</div><button class="btn btn-primary" style="margin-top:12px" onclick="saveRulesBtn()"><i class="ti ti-device-floppy"></i> Speichern</button></div><div class="card" style="background:var(--bg-secondary)"><div style="font-size:13px;font-weight:500;margin-bottom:8px">Beispiel-Konfiguration</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.8">Regel 1: 0–50.000 € · Alle · 1 Genehmiger<br>Regel 2: 50.001–200.000 € · Alle · 2 Genehmiger<br>Regel 3: 200.001–∞ · Alle · 3 Genehmiger</div><button class="btn btn-sm" style="margin-top:10px" onclick="loadExampleRules()"><i class="ti ti-wand"></i> Beispiel laden</button></div>`; }
+function renderRuleRows(){ const rules=DB.approvalRules||[]; if(!rules.length) return `<div style="color:var(--text-secondary);font-size:13px;padding:12px 0">Noch keine Regeln.</div>`; return rules.map((r,i)=>`<div class="rule-row"><input type="number" id="r-min-${i}" value="${r.minAmount||0}" style="padding:5px 7px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary)"><input type="number" id="r-max-${i}" value="${r.maxAmount||''}" placeholder="∞" style="padding:5px 7px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary)"><select id="r-type-${i}" style="padding:5px 7px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary)"><option value="Alle" ${r.projectType==='Alle'||!r.projectType?'selected':''}>Alle</option>${['T&M','Werkvertrag','Gemischt'].map(t=>`<option value="${t}" ${r.projectType===t?'selected':''}>${t}</option>`).join('')}</select><div style="display:flex;align-items:center;gap:8px"><input type="range" id="r-app-${i}" min="0" max="3" step="1" value="${r.approvers||1}" oninput="document.getElementById('r-appv-${i}').textContent=this.value" style="flex:1"><span id="r-appv-${i}" style="font-size:13px;font-weight:500;min-width:14px">${r.approvers||1}</span><span style="font-size:12px;color:var(--text-secondary)">Genehmiger</span></div><button class="btn btn-sm btn-danger" onclick="removeRule(${i})"><i class="ti ti-trash"></i></button></div>`).join(''); }
+function addRule(){ DB.approvalRules.push({minAmount:0,maxAmount:'',projectType:'Alle',approvers:1}); const c=document.getElementById('rules-container'); if(c) c.innerHTML=renderRuleRows(); }
+function removeRule(i){ DB.approvalRules.splice(i,1); const c=document.getElementById('rules-container'); if(c) c.innerHTML=renderRuleRows(); }
+async function saveRulesBtn(){ const rules=DB.approvalRules||[]; rules.forEach((_,i)=>{ const mn=document.getElementById(`r-min-${i}`),mx=document.getElementById(`r-max-${i}`),tp=document.getElementById(`r-type-${i}`),ap=document.getElementById(`r-app-${i}`); if(mn) rules[i].minAmount=parseFloat(mn.value)||0; if(mx) rules[i].maxAmount=mx.value?parseFloat(mx.value):''; if(tp) rules[i].projectType=tp.value; if(ap) rules[i].approvers=parseInt(ap.value)||1; }); await saveLabelsAndRules(); alert('Gespeichert.'); }
+async function loadExampleRules(){ DB.approvalRules=[{minAmount:0,maxAmount:50000,projectType:'Alle',approvers:1},{minAmount:50001,maxAmount:200000,projectType:'Alle',approvers:2},{minAmount:200001,maxAmount:'',projectType:'Alle',approvers:3}]; await saveLabelsAndRules(); const c=document.getElementById('rules-container'); if(c) c.innerHTML=renderRuleRows(); }
+
+function renderFieldAdmin(){ const sections=[{title:'Kundenstamm – Allgemein',keys:['company','website']},{title:'Kundenstamm – Adresse',keys:['street','zip','city','country']},{title:'Kundenstamm – Preise',keys:['hourlyRate','travelTimeRate','travelCostFlat','travelCostModel','priceNotes']},{title:'Projekt',keys:['projName','projAmount','projProbability','projContractType','projProjectType','projDescription']},{title:'Leistungsbestandteile',keys:['leistung_component','leistung_desc','leistung_effort','leistung_price']},{title:'Benutzer – Custom Felder',keys:['custom01','custom02','custom03','custom04','custom05']}]; return `<div class="card"><div class="card-title">Feldbezeichnungen <button class="btn btn-primary btn-sm" onclick="saveLabelsBtn()"><i class="ti ti-device-floppy"></i> Speichern</button></div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">Standard links, angepasste Bezeichnung rechts. Leer = Standard.</div>${sections.map(s=>`<div class="st">${s.title}</div>${s.keys.map(k=>`<div class="adm-row"><div style="font-size:12px;color:var(--text-secondary)">${DEFAULT_LABELS[k]||k}</div><input id="lbl-${k}" value="${DB.labels[k]||''}" placeholder="${DEFAULT_LABELS[k]||k}" style="padding:5px 8px;font-size:12px;border:0.5px solid var(--border-mid);border-radius:6px;background:var(--bg-primary);color:var(--text-primary)"><button class="btn btn-sm btn-danger" onclick="clearLabel('${k}')"><i class="ti ti-refresh"></i></button></div>`).join('')}`).join('')}</div>`; }
+async function saveLabelsBtn(){ Object.keys(DEFAULT_LABELS).forEach(k=>{ const el=document.getElementById('lbl-'+k); if(el){ const v=el.value.trim(); if(v) DB.labels[k]=v; else delete DB.labels[k]; } }); await saveLabelsAndRules(); alert('Gespeichert.'); }
+async function clearLabel(k){ const el=document.getElementById('lbl-'+k); if(el){ el.value=''; delete DB.labels[k]; await saveLabelsAndRules(); } }
+
+function renderBrandingAdmin(){ const hasLogo=!!DB.logoDataUrl; return `<div class="card"><div class="card-title">Logo & Branding</div><div class="st">Aktuelles Logo</div>${hasLogo?`<div style="display:flex;align-items:center;gap:16px;padding:14px 16px;background:var(--bg-secondary);border-radius:var(--radius);border:0.5px solid var(--border-light)"><img src="${DB.logoDataUrl}" alt="Logo" style="height:48px;max-width:160px;object-fit:contain;border-radius:4px"><div style="flex:1"><div style="font-size:13px;font-weight:500;margin-bottom:4px">Logo aktiv</div><div style="font-size:12px;color:var(--text-secondary)">Wird in der Sidebar angezeigt.</div></div><button class="btn btn-sm btn-danger" onclick="removeLogo()"><i class="ti ti-trash"></i> Entfernen</button></div>`:`<div style="font-size:13px;color:var(--text-secondary);padding:8px 0">Noch kein Logo hochgeladen.</div>`}<div class="st">Neues Logo hochladen</div><label class="logo-zone"><input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none" onchange="handleLogoUpload(this)"><i class="ti ti-photo-up" style="font-size:28px;color:var(--text-secondary);display:block;margin-bottom:8px"></i><div style="font-size:13px;font-weight:500;margin-bottom:4px">Klicken zum Hochladen</div><div style="font-size:12px;color:var(--text-secondary)">PNG, SVG, JPG oder WebP · max. 800 KB</div></label></div><div class="card"><div class="card-title">Vorschau</div><div style="background:var(--bg-secondary);border-radius:10px;padding:14px 16px;display:inline-flex;align-items:center;gap:10px;border:0.5px solid var(--border-light)">${DB.logoDataUrl?`<img src="${DB.logoDataUrl}" alt="Logo" style="height:32px;max-width:100px;object-fit:contain;border-radius:4px">`:'<i class="ti ti-photo" style="font-size:24px;color:var(--text-secondary)"></i>'}<div style="display:flex;flex-direction:column;line-height:1.2"><span style="font-family:Georgia,serif;font-style:italic;font-size:15px;color:var(--text-primary)">C. Kreischer</span><span style="font-size:9px;color:var(--text-tertiary);letter-spacing:0.04em;margin-top:1px">powered by C. Kreischer</span></div></div></div>`; }
+async function handleLogoUpload(input){ const file=input.files[0]; if(!file) return; if(file.size>800000){ alert('Datei zu groß (max. 800 KB).'); return; } const reader=new FileReader(); reader.onload=async function(e){ DB.logoDataUrl=e.target.result; await saveSetting('logoDataUrl',DB.logoDataUrl); render(); initRoot(); }; reader.readAsDataURL(file); }
+async function removeLogo(){ if(!confirm('Logo entfernen?')) return; DB.logoDataUrl=null; await saveSetting('logoDataUrl',''); render(); initRoot(); }
+
+// ════════════════════════════════════════════════════════════
+//  MODALS
+// ════════════════════════════════════════════════════════════
+function openUserModal(id){ const u=id?DB.users.find(x=>x.userId===id):{},v=(k,df='')=>u[k]!==undefined?u[k]:df; const uO=(f)=>DB.users.filter(x=>x.userId!==u.userId).map(x=>`<option value="${x.userId}" ${v(f)===x.userId?'selected':''}>${x.firstName} ${x.lastName} (${x.username})</option>`).join(''); document.getElementById('modal-container').innerHTML=`<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><div class="mh"><h2>${id?'Benutzer bearbeiten':'Neuer Benutzer'}</h2><button class="btn btn-sm" onclick="closeModal()"><i class="ti ti-x"></i></button></div><div class="st">Zugangsdaten</div><div class="g2"><div class="field"><label>Vorname *</label><input id="u-fn" value="${v('firstName')}"></div><div class="field"><label>Nachname *</label><input id="u-ln" value="${v('lastName')}"></div><div class="field"><label>Benutzername *</label><input id="u-un" value="${v('username')}"></div><div class="field"><label>E-Mail</label><input id="u-em" type="email" value="${v('email')}"></div><div class="field"><label>${id?'Neues Passwort':'Passwort *'}</label><input id="u-pw" type="password"></div><div class="field"><label>Passwort wdh.</label><input id="u-pw2" type="password"></div><div class="field"><label>Sprache</label><select id="u-loc">${LOCALES.map(l=>`<option value="${l.v}" ${v('defaultLocale','de-DE')===l.v?'selected':''}>${l.l}</option>`).join('')}</select></div></div><div class="st">Organisation</div><div class="g3"><div class="field"><label>Job Code</label><input id="u-jc" value="${v('jobCode')}"></div><div class="field"><label>Job Title</label><input id="u-jt" value="${v('jobTitle')}"></div><div class="field"><label>Legal Entity</label><input id="u-le" value="${v('legalEntity')}"></div><div class="field"><label>Division</label><input id="u-dv" value="${v('division')}"></div><div class="field"><label>Department</label><input id="u-dp" value="${v('department')}"></div><div class="field"><label>Standort</label><input id="u-ls" value="${v('location')}"></div></div><div class="st">Genehmigungshierarchie</div><div class="g2"><div class="field"><label>Manager</label><select id="u-mg"><option value="">– kein –</option>${uO('managerId')}</select></div><div class="field"><label>Genehmigungsbetrag (€)</label><input id="u-am" type="number" value="${v('approvalAmount')}"></div><div class="field"><label>1. Genehmiger</label><select id="u-a1"><option value="">– kein –</option>${uO('firstApproverId')}</select></div><div class="field"><label>2. Genehmiger</label><select id="u-a2"><option value="">– kein –</option>${uO('secondApproverId')}</select></div><div class="field"><label>3. Genehmiger</label><select id="u-a3"><option value="">– kein –</option>${uO('thirdApproverId')}</select></div></div><div class="st">Custom Felder</div><div class="g2">${['01','02','03','04','05'].map(n=>`<div class="field"><label>${lbl('custom'+n)}</label><input id="u-c${n}" value="${v('custom'+n)}"></div>`).join('')}</div><div class="mf"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="saveUserModal('${id||''}')">Speichern</button></div></div></div>`; }
+async function saveUserModal(id){ const fn=document.getElementById('u-fn').value.trim(),ln=document.getElementById('u-ln').value.trim(),un=document.getElementById('u-un').value.trim(),pw=document.getElementById('u-pw').value,pw2=document.getElementById('u-pw2').value; if(!fn||!ln||!un){alert('Pflichtfelder ausfüllen');return;} if(!id&&!pw){alert('Passwort ist Pflichtfeld');return;} if(pw&&pw!==pw2){alert('Passwörter stimmen nicht überein');return;} if(!id&&DB.users.find(x=>x.username.toLowerCase()===un.toLowerCase())){alert('Benutzername bereits vergeben');return;} const data={username:un,firstName:fn,lastName:ln,email:document.getElementById('u-em').value,defaultLocale:document.getElementById('u-loc').value,jobCode:document.getElementById('u-jc').value,jobTitle:document.getElementById('u-jt').value,legalEntity:document.getElementById('u-le').value,division:document.getElementById('u-dv').value,department:document.getElementById('u-dp').value,location:document.getElementById('u-ls').value,managerId:document.getElementById('u-mg').value,approvalAmount:document.getElementById('u-am').value,firstApproverId:document.getElementById('u-a1').value,secondApproverId:document.getElementById('u-a2').value,thirdApproverId:document.getElementById('u-a3').value,custom01:document.getElementById('u-c01').value,custom02:document.getElementById('u-c02').value,custom03:document.getElementById('u-c03').value,custom04:document.getElementById('u-c04').value,custom05:document.getElementById('u-c05').value}; if(pw) data.passwordHash=hPw(pw); if(id){ const idx=DB.users.findIndex(x=>x.userId===id); if(idx>-1) Object.assign(DB.users[idx],data); if(CU.userId===id) Object.assign(CU,data); await saveUser(DB.users.find(x=>x.userId===id)); }else{ const u={userId:gId(),createdAt:Date.now(),...data}; DB.users.push(u); await saveUser(u); } closeModal(); render(); }
+async function deleteUser(id){ if(CU.userId===id){alert('Eigenen Account nicht löschbar.');return;} if(!confirm('Benutzer löschen?')) return; await supa.from('crm_users').delete().eq('user_id',id); DB.users=DB.users.filter(x=>x.userId!==id); render(); }
+
+function openCustModal(id){ const c=id?DB.customers.find(x=>x.id===id):{},v=(k,df='')=>c[k]!==undefined?c[k]:df; document.getElementById('modal-container').innerHTML=`<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" style="width:600px" onclick="event.stopPropagation()"><div class="mh"><h2>${id?'Kunde bearbeiten':'Neuer Kunde'}</h2><button class="btn btn-sm" onclick="closeModal()"><i class="ti ti-x"></i></button></div><div class="field"><label>${lbl('company')} *</label><input id="m-co" value="${v('company')}"></div><div class="field"><label>${lbl('website')}</label><input id="m-we" value="${v('website')}"></div><div class="st">Adresse</div><div class="g2"><div class="field" style="grid-column:1/-1"><label>${lbl('street')}</label><input id="m-st" value="${v('street')}"></div><div class="field"><label>${lbl('zip')}</label><input id="m-zi" value="${v('zip')}"></div><div class="field"><label>${lbl('city')}</label><input id="m-ci" value="${v('city')}"></div><div class="field"><label>${lbl('country')}</label><input id="m-cn" value="${v('country','Deutschland')}"></div></div><div class="st">Preisvereinbarungen</div><div class="g3"><div class="field"><label>${lbl('hourlyRate')}</label><input id="m-hr" type="number" value="${v('hourlyRate')}"></div><div class="field"><label>${lbl('travelTimeRate')}</label><input id="m-tr" type="number" value="${v('travelTimeRate')}"></div><div class="field"><label>${lbl('travelCostFlat')}</label><input id="m-tf" type="number" value="${v('travelCostFlat')}"></div><div class="field" style="grid-column:1/-1"><label>${lbl('travelCostModel')}</label><select id="m-tm"><option value="">Bitte wählen</option>${['Nach Aufwand','Pauschale','Keine Abrechnung','Gemischt'].map(x=>`<option ${v('travelCostModel')===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field" style="grid-column:1/-1"><label>${lbl('priceNotes')}</label><textarea id="m-pn">${v('priceNotes')}</textarea></div></div><div class="mf"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="saveCustModal('${id||''}')">Speichern</button></div></div></div>`; }
+async function saveCustModal(id){ const co=document.getElementById('m-co').value.trim(); if(!co){alert('Bitte Unternehmen eingeben');return;} const data={company:co,website:document.getElementById('m-we').value,street:document.getElementById('m-st').value,zip:document.getElementById('m-zi').value,city:document.getElementById('m-ci').value,country:document.getElementById('m-cn').value,hourlyRate:document.getElementById('m-hr').value,travelTimeRate:document.getElementById('m-tr').value,travelCostFlat:document.getElementById('m-tf').value,travelCostModel:document.getElementById('m-tm').value,priceNotes:document.getElementById('m-pn').value}; if(id){ const idx=DB.customers.findIndex(x=>x.id===id); if(idx>-1) Object.assign(DB.customers[idx],data); await saveCustomer(DB.customers.find(x=>x.id===id)); }else{ const c={id:gId(),createdAt:Date.now(),contacts:[],rankPrices:[],...data}; DB.customers.push(c); await saveCustomer(c); } closeModal(); render(); }
+async function deleteCust(id){ if(!confirm('Kunde und alle Projekte löschen?')) return; await supa.from('crm_customers').delete().eq('id',id); DB.customers=DB.customers.filter(x=>x.id!==id); DB.projects=DB.projects.filter(x=>x.customerId!==id); render(); }
+
+function openContactModal(cid){ document.getElementById('modal-container').innerHTML=`<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" style="width:540px" onclick="event.stopPropagation()"><div class="mh"><h2>Ansprechpartner hinzufügen</h2><button class="btn btn-sm" onclick="closeModal()"><i class="ti ti-x"></i></button></div><div class="field"><label>Rolle *</label><select id="ap-r">${CONTACT_ROLES.map(r=>`<option>${r}</option>`).join('')}</select></div><div class="g2"><div class="field"><label>Vorname *</label><input id="ap-fn"></div><div class="field"><label>Nachname *</label><input id="ap-ln"></div><div class="field"><label>Position</label><input id="ap-po"></div><div class="field"><label>E-Mail</label><input id="ap-em" type="email"></div><div class="field"><label>Telefon</label><input id="ap-ph"></div><div class="field" style="grid-column:1/-1"><label>Notizen</label><textarea id="ap-no"></textarea></div></div><div class="mf"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="saveContactModal('${cid}')">Speichern</button></div></div></div>`; }
+async function saveContactModal(cid){ const fn=document.getElementById('ap-fn').value.trim(),ln=document.getElementById('ap-ln').value.trim(); if(!fn||!ln){alert('Vor- und Nachname erforderlich');return;} const c=DB.customers.find(x=>x.id===cid); if(!c) return; if(!c.contacts) c.contacts=[]; c.contacts.push({id:gId(),role:document.getElementById('ap-r').value,firstName:fn,lastName:ln,position:document.getElementById('ap-po').value,email:document.getElementById('ap-em').value,phone:document.getElementById('ap-ph').value,notes:document.getElementById('ap-no').value,createdAt:Date.now()}); await saveCustomer(c); closeModal(); const s=document.getElementById('contacts-section'); if(s) s.innerHTML=renderContactsSection(c); }
+async function deleteContact(cid,aid){ if(!confirm('Ansprechpartner löschen?')) return; const c=DB.customers.find(x=>x.id===cid); if(!c) return; c.contacts=(c.contacts||[]).filter(a=>a.id!==aid); await saveCustomer(c); const s=document.getElementById('contacts-section'); if(s) s.innerHTML=renderContactsSection(c); }
+
+// Customer Picker
+function renderCustPicker(preselCid){ pickedCid=preselCid||null; const picked=pickedCid?DB.customers.find(x=>x.id===pickedCid):null; return `<div>${picked?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="cust-chip"><i class="ti ti-building" style="font-size:14px"></i> ${picked.company} <button onclick="clearCustPick()" style="background:none;border:none;cursor:pointer;color:var(--blue);padding:0 0 0 4px;font-size:14px"><i class="ti ti-x"></i></button></div></div>`:`<div style="position:relative"><div style="position:relative"><i class="ti ti-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text-secondary)"></i><input id="cust-si" placeholder="Kunde suchen..." style="width:100%;padding:7px 10px 7px 32px;border:0.5px solid var(--border-mid);border-radius:var(--radius);background:var(--bg-primary);color:var(--text-primary);font-size:13px" oninput="filterCustDD(this.value)" onfocus="filterCustDD(this.value)"></div><div id="cust-dd" class="cust-dd" style="display:none"></div></div>`}<div style="margin-top:6px"><button type="button" class="btn btn-sm" onclick="toggleNCF()" id="ncf-toggle"><i class="ti ti-building-plus"></i> Neuen Kunden anlegen</button></div><div id="ncf-wrap" style="display:${showNCF?'block':'none'}"><div class="new-cust-box"><div style="font-size:13px;font-weight:500;margin-bottom:12px"><i class="ti ti-building-plus"></i> Neuer Kunde</div><div class="field"><label>${lbl('company')} *</label><input id="nc-co" placeholder="Unternehmen"></div><div class="g2"><div class="field"><label>${lbl('website')}</label><input id="nc-we"></div><div class="field"><label>${lbl('city')}</label><input id="nc-ci"></div><div class="field"><label>${lbl('zip')}</label><input id="nc-zi"></div><div class="field"><label>${lbl('country')}</label><input id="nc-cn" value="Deutschland"></div></div><button type="button" class="btn btn-primary btn-sm" onclick="saveNCF()"><i class="ti ti-check"></i> Anlegen & verknüpfen</button></div></div></div>`; }
+function toggleNCF(){ showNCF=!showNCF; const f=document.getElementById('ncf-wrap'); if(f) f.style.display=showNCF?'block':'none'; const btn=document.getElementById('ncf-toggle'); if(btn) btn.innerHTML=showNCF?'<i class="ti ti-x"></i> Abbrechen':'<i class="ti ti-building-plus"></i> Neuen Kunden anlegen'; }
+function filterCustDD(q){ const dd=document.getElementById('cust-dd'); if(!dd) return; const f=DB.customers.filter(c=>!q||c.company.toLowerCase().includes(q.toLowerCase())); if(!f.length&&!q){dd.style.display='none';return;} dd.style.display='block'; dd.innerHTML=f.length===0?`<div class="cust-opt" style="cursor:default;color:var(--text-secondary)">Keine Treffer</div>`:f.map(c=>`<div class="cust-opt ${c.id===pickedCid?'selected':''}" onclick="pickCust('${c.id}')"><strong>${c.company}</strong>${c.city?` <span style="color:var(--text-secondary);font-size:12px">· ${c.city}</span>`:''}</div>`).join(''); }
+function pickCust(id){ pickedCid=id; showNCF=false; const wrap=document.getElementById('cust-picker-wrap'); if(wrap) wrap.innerHTML=renderCustPicker(id); }
+function clearCustPick(){ pickedCid=null; const wrap=document.getElementById('cust-picker-wrap'); if(wrap){ wrap.innerHTML=renderCustPicker(null); setTimeout(()=>{const inp=document.getElementById('cust-si'); if(inp) inp.focus();},50); } }
+async function saveNCF(){ const co=(document.getElementById('nc-co').value||'').trim(); if(!co){alert('Bitte Unternehmensnamen eingeben');return;} const c={id:gId(),createdAt:Date.now(),contacts:[],rankPrices:[],company:co,website:document.getElementById('nc-we').value,city:document.getElementById('nc-ci').value,zip:document.getElementById('nc-zi').value,country:document.getElementById('nc-cn').value,street:'',hourlyRate:'',travelTimeRate:'',travelCostFlat:'',travelCostModel:'',priceNotes:''}; DB.customers.push(c); await saveCustomer(c); pickedCid=c.id; showNCF=false; const wrap=document.getElementById('cust-picker-wrap'); if(wrap) wrap.innerHTML=renderCustPicker(c.id); }
+
+function openProjModal(id){ const p=id?DB.projects.find(x=>x.id===id):{},v=(k,df='')=>p[k]!==undefined?p[k]:df; const sc=p.sapCategories||[],ss=p.sapSubmodules||{}; const preselCid=p.customerId||AS.customerId||null; pickedCid=preselCid; showNCF=false; document.getElementById('modal-container').innerHTML=`<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><div class="mh"><h2>${id?'Projekt bearbeiten':'Neue Projektanfrage'}</h2><button class="btn btn-sm" onclick="closeModal()"><i class="ti ti-x"></i></button></div><div class="field"><label style="display:flex;align-items:center;gap:4px">${lbl('company')} <span style="color:var(--red)">*</span> <span style="font-size:11px;color:var(--text-secondary);margin-left:4px">– verpflichtend</span></label><div id="cust-picker-wrap">${renderCustPicker(preselCid)}</div></div><div class="g2"><div class="field" style="grid-column:1/-1"><label>${lbl('projName')} *</label><input id="m-nm" value="${v('name')}"></div><div class="field"><label>${lbl('projContractType')}</label><select id="m-ct"><option value="">Bitte wählen</option>${['T&M','Werkvertrag','Gemischt'].map(x=>`<option ${v('contractType')===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>${lbl('projProjectType')}</label><select id="m-pt"><option value="">Bitte wählen</option>${PROJ_TYPES.map(x=>`<option ${v('projectType')===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>${lbl('projAmount')} (€)</label><input id="m-am" type="number" value="${v('amount')}"></div><div class="field"><label>${lbl('projProbability')} (%)</label><input id="m-pr" type="range" min="0" max="100" step="5" value="${v('probability',50)}" oninput="document.getElementById('m-prv').textContent=this.value+'%'"><div style="font-size:13px;font-weight:500;margin-top:4px" id="m-prv">${v('probability',50)}%</div></div></div><div class="st">Status & Fälligkeit</div><div class="g2"><div class="field"><label>Status</label><select id="m-st">${PROJ_STATUSES.map(s=>`<option value="${s}" ${v('status')===s?'selected':''}>${s}</option>`).join('')}</select></div><div class="field"><label>Fälligkeit</label><input id="m-dd" type="date" value="${v('dueDate')}"></div></div><div class="field"><label>${lbl('projDescription')}</label><textarea id="m-ds">${v('description')}</textarea></div><div class="st">SAP-Themen</div><div style="display:flex;flex-wrap:wrap;gap:6px" id="cat-tags">${Object.keys(SAP_CATS).map(cat=>`<button class="tag${sc.includes(cat)?' sel':''}" data-cat="${cat}" onclick="tC('${cat}')">${cat}</button>`).join('')}</div><div id="sub-area" style="margin-top:12px">${renderSubSels(sc,ss)}</div><div class="mf"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="saveProjModal('${id||''}')">Speichern</button></div></div></div>`; setTimeout(()=>{document.addEventListener('click',closeCustDDout);},50); }
+function closeCustDDout(e){ if(!e.target.closest('#cust-picker-wrap')){ const dd=document.getElementById('cust-dd'); if(dd) dd.style.display='none'; } }
+function renderSubSels(sc,ss){ if(!sc.length) return ''; return sc.map(cat=>`<div class="sub-sec" style="margin-bottom:8px"><div style="font-size:11px;font-weight:500;color:var(--text-secondary);margin-bottom:6px">${cat}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${SAP_CATS[cat].map(sub=>`<button class="tag${(ss[cat]||[]).includes(sub)?' sel':''}" data-sub="${sub}" data-subcat="${cat}" onclick="tS('${cat}','${sub}')">${sub}</button>`).join('')}</div></div>`).join(''); }
+function tC(cat){ if(!mSC){mSC=Array.from(document.querySelectorAll('.tag[data-cat].sel')).map(el=>el.dataset.cat);mSS={};document.querySelectorAll('.tag[data-sub].sel').forEach(el=>{const c=el.dataset.subcat;if(!mSS[c])mSS[c]=[];mSS[c].push(el.dataset.sub);});} if(mSC.includes(cat)) mSC=mSC.filter(x=>x!==cat); else mSC.push(cat); document.querySelectorAll('.tag[data-cat]').forEach(el=>el.classList.toggle('sel',mSC.includes(el.dataset.cat))); document.getElementById('sub-area').innerHTML=renderSubSels(mSC,mSS||{}); }
+function tS(cat,sub){ if(!mSS) mSS={}; if(!mSS[cat]) mSS[cat]=[]; if(mSS[cat].includes(sub)) mSS[cat]=mSS[cat].filter(x=>x!==sub); else mSS[cat].push(sub); document.querySelectorAll(`.tag[data-subcat="${cat}"]`).forEach(el=>el.classList.toggle('sel',(mSS[cat]||[]).includes(el.dataset.sub))); }
+async function saveProjModal(id){ if(!pickedCid){alert('Bitte zuerst einen Kunden verknüpfen.');return;} const n=document.getElementById('m-nm'); if(!n||!n.value.trim()){alert('Projektname ist Pflichtfeld');return;} const sc=Array.from(document.querySelectorAll('.tag[data-cat].sel')).map(el=>el.dataset.cat); const ss={}; sc.forEach(cat=>{const s=Array.from(document.querySelectorAll(`.tag[data-subcat="${cat}"].sel`)).map(el=>el.dataset.sub);if(s.length)ss[cat]=s;}); const data={name:n.value.trim(),customerId:pickedCid,status:document.getElementById('m-st').value,dueDate:document.getElementById('m-dd').value||null,contractType:document.getElementById('m-ct').value,projectType:document.getElementById('m-pt').value,amount:document.getElementById('m-am').value,probability:document.getElementById('m-pr').value,description:document.getElementById('m-ds').value,sapCategories:sc,sapSubmodules:ss}; if(id){ const idx=DB.projects.findIndex(x=>x.id===id); if(idx>-1){ Object.assign(DB.projects[idx],data); addActivity(DB.projects[idx],'system',`Projektdaten aktualisiert von ${CU.firstName} ${CU.lastName}`); await saveProject(DB.projects[idx]); } }else{ const p={id:gId(),createdAt:Date.now(),createdBy:CU.userId,leistungen:[],activities:[],attachments:{presentation:[],offer:[],rfp:[]},...data}; DB.projects.push(p); await saveProject(p); } mSC=null;mSS=null; document.removeEventListener('click',closeCustDDout); closeModal(); render(); }
+async function deleteProjItem(id){ if(!confirm('Projekt löschen?')) return; await supa.from('crm_projects').delete().eq('id',id); DB.projects=DB.projects.filter(x=>x.id!==id); render(); }
+
+function closeModal(e){ if(e&&e.target!==e.currentTarget) return; document.removeEventListener('click',closeCustDDout); document.getElementById('modal-container').innerHTML=''; mSC=null;mSS=null; }
+
+// ════════════════════════════════════════════════════════════
+//  STARTUP
+// ════════════════════════════════════════════════════════════
+async function init(){
+  // Prüfe ob Supabase konfiguriert ist
+  if(SUPABASE_URL==='DEINE_SUPABASE_URL'||SUPABASE_ANON==='DEIN_SUPABASE_ANON_KEY'){
+    document.getElementById('root').innerHTML=`<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg-tertiary)"><div style="background:var(--bg-primary);border:0.5px solid var(--border-light);border-radius:12px;padding:32px 36px;max-width:480px;text-align:center"><i class="ti ti-settings" style="font-size:40px;color:var(--blue);display:block;margin-bottom:16px"></i><div style="font-size:16px;font-weight:500;margin-bottom:8px">Konfiguration erforderlich</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.6">Bitte öffne die <code>index.html</code> und trage deine Supabase-URL und den Anon-Key ein (Zeilen 3–4 im Script-Bereich). Lies die <code>DEPLOYMENT.md</code> für eine vollständige Anleitung.</div></div></div>`;
+    return;
+  }
+  try {
+    await loadAll();
+    renderLogin();
+  } catch(err){
+    document.getElementById('root').innerHTML=`<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg-tertiary)"><div style="background:var(--bg-primary);border:0.5px solid var(--border-light);border-radius:12px;padding:32px 36px;max-width:480px;text-align:center"><i class="ti ti-wifi-off" style="font-size:40px;color:var(--red);display:block;margin-bottom:16px"></i><div style="font-size:16px;font-weight:500;margin-bottom:8px">Datenbankverbindung fehlgeschlagen</div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">${err.message}</div><button class="btn btn-primary" onclick="init()"><i class="ti ti-refresh"></i> Erneut versuchen</button></div></div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
